@@ -1,0 +1,19 @@
+uv.lock
+  s_c8bf3a2edb28bf::t_46b1e988b8383a 9-74,80,183-236,306-361,550-562,582-765,771-772,779-847,895,900-901,904-909,914,920-921,925-926,930-973,978-980,986-1010,1020-1269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8184bde80b649ca1b305a4372e6fe09e29277eee",
+  "prompts": {},
+  "sessions": {
+    "s_c8bf3a2edb28bf": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d47b39f4-311b-48c9-bdf8-5c5edb824b76",
+        "model": "default"
+      },
+      "human_author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
