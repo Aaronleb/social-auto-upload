@@ -40,31 +40,39 @@ request.interceptors.response.use(
   },
   (error) => {
     console.error('响应错误:', error)
-    
-    // 处理HTTP错误状态码
+
     if (error.response) {
-      const { status } = error.response
+      const { status, data } = error.response
+      const detail = data?.detail || data?.msg || data?.message
+      const message = typeof detail === 'string'
+        ? detail
+        : Array.isArray(detail)
+          ? detail.map((d) => d.msg || JSON.stringify(d)).join('; ')
+          : ''
       switch (status) {
+        case 400:
+        case 413:
+          ElMessage.error(message || '请求无效')
+          break
         case 401:
           ElMessage.error('未授权，请重新登录')
-          // 可以在这里处理登录跳转
           break
         case 403:
           ElMessage.error('拒绝访问')
           break
         case 404:
-          ElMessage.error('请求地址不存在')
+          ElMessage.error(message || '资源不存在')
           break
         case 500:
           ElMessage.error('服务器内部错误')
           break
         default:
-          ElMessage.error('网络错误')
+          ElMessage.error(message || '网络错误')
       }
     } else {
       ElMessage.error('网络连接失败')
     }
-    
+
     return Promise.reject(error)
   }
 )

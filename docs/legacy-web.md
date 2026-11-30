@@ -47,3 +47,8 @@
 - `sau_cli.py`
 - `docs/CLI.md`
 - `skills/douyin-upload/SKILL.md`
+
+若需要 Web 管理界面，请使用基于 CLI 同源模块的新后台：
+
+- [Web 后台说明](./web-admin.md)
+- `python -m web_api` + `sau_frontend/`

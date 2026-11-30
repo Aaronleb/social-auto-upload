@@ -1,29 +1,34 @@
 import { http } from '@/utils/request'
 
-// 账号管理相关API
+const apiBase = import.meta.env.VITE_API_BASE_URL || '/api'
+
 export const accountApi = {
-  // 获取有效账号列表（带验证）
+  getPlatforms() {
+    return http.get('/accounts/platforms')
+  },
+
+  getAccounts(validate = false) {
+    return http.get('/accounts', { validate })
+  },
+
   getValidAccounts() {
-    return http.get('/getValidAccounts')
+    return http.get('/accounts', { validate: true })
   },
 
-  // 获取账号列表（不带验证，快速加载）
-  getAccounts() {
-    return http.get('/getAccounts')
+  checkAccount(platform, account) {
+    return http.post('/accounts/check', { platform, account })
   },
 
-  // 添加账号
-  addAccount(data) {
-    return http.post('/account', data)
+  deleteAccount(platform, account) {
+    return http.delete(`/accounts/${encodeURIComponent(platform)}/${encodeURIComponent(account)}`)
   },
 
-  // 更新账号
-  updateAccount(data) {
-    return http.post('/updateUserinfo', data)
-  },
-
-  // 删除账号
-  deleteAccount(id) {
-    return http.get(`/deleteAccount?id=${id}`)
+  loginStreamUrl(platform, account, headless = true) {
+    const params = new URLSearchParams({
+      platform,
+      account,
+      headless: String(headless)
+    })
+    return `${apiBase}/accounts/login/stream?${params.toString()}`
   }
 }

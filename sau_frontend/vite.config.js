@@ -23,8 +23,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:5409',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
+        changeOrigin: true
       }
     }
   },

@@ -185,11 +185,13 @@ package-lock.json
 
 # database
 db/database.db
+db/web_jobs.db
 
 # 临时文件夹
 cookiesFile
 uploadFile
 videoFile
+media/web_uploads/
 
 /uploader/bilibili_uploader/qrcode.png
 

@@ -1,35 +1,54 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import Dashboard from '../views/Dashboard.vue'
-import AccountManagement from '../views/AccountManagement.vue'
-import MaterialManagement from '../views/MaterialManagement.vue'
-import PublishCenter from '../views/PublishCenter.vue'
-import About from '../views/About.vue'
+import BasicLayout from '@/layout/BasicLayout.vue'
 
 const routes = [
   {
     path: '/',
-    name: 'Dashboard',
-    component: Dashboard
-  },
-  {
-    path: '/account-management',
-    name: 'AccountManagement',
-    component: AccountManagement
-  },
-  {
-    path: '/material-management',
-    name: 'MaterialManagement',
-    component: MaterialManagement
-  },
-  {
-    path: '/publish-center',
-    name: 'PublishCenter',
-    component: PublishCenter
-  },
-  {
-    path: '/about',
-    name: 'About',
-    component: About
+    component: BasicLayout,
+    children: [
+      {
+        path: '',
+        name: 'Dashboard',
+        component: () => import('@/views/Dashboard.vue'),
+        meta: { title: '工作台' }
+      },
+      {
+        path: 'accounts',
+        name: 'Accounts',
+        component: () => import('@/views/Accounts.vue'),
+        meta: { title: '账号管理' }
+      },
+      {
+        path: 'materials',
+        name: 'Materials',
+        component: () => import('@/views/Materials.vue'),
+        meta: { title: '素材库' }
+      },
+      {
+        path: 'publish',
+        name: 'Publish',
+        component: () => import('@/views/Publish.vue'),
+        meta: { title: '发布中心' }
+      },
+      {
+        path: 'jobs',
+        name: 'Jobs',
+        component: () => import('@/views/Jobs.vue'),
+        meta: { title: '任务队列' }
+      },
+      {
+        path: 'settings',
+        name: 'Settings',
+        component: () => import('@/views/Settings.vue'),
+        meta: { title: '设置' }
+      },
+      {
+        path: 'about',
+        name: 'About',
+        component: () => import('@/views/About.vue'),
+        meta: { title: '关于' }
+      }
+    ]
   }
 ]
 

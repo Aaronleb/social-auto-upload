@@ -1,431 +1,178 @@
 <template>
-  <div class="dashboard">
+  <div class="page">
     <div class="page-header">
-      <h1>自媒体自动化运营系统</h1>
+      <div>
+        <h1>工作台</h1>
+        <p class="desc">账号健康度、素材与发布任务一览</p>
+      </div>
+      <div class="actions">
+        <el-button @click="refresh" :loading="loading">刷新</el-button>
+        <el-button type="primary" @click="$router.push('/publish')">新建发布</el-button>
+      </div>
     </div>
 
-    <div class="dashboard-content">
-      <el-row :gutter="20">
-        <!-- 账号统计卡片 -->
-        <el-col :span="8">
-          <el-card class="stat-card">
-            <div class="stat-card-content">
-              <div class="stat-icon">
-                <el-icon><User /></el-icon>
-              </div>
-              <div class="stat-info">
-                <div class="stat-value">{{ accountStats.total }}</div>
-                <div class="stat-label">账号总数</div>
-              </div>
-            </div>
-            <div class="stat-footer">
-              <div class="stat-detail">
-                <span>正常: {{ accountStats.normal }}</span>
-                <span>异常: {{ accountStats.abnormal }}</span>
-              </div>
-            </div>
-          </el-card>
-        </el-col>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">账号</div>
+        <div class="value">{{ accounts.length }}</div>
+        <div class="hint">有效 {{ validCount }} · 异常 {{ invalidCount }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">素材</div>
+        <div class="value">{{ materials.length }}</div>
+        <div class="hint">视频 {{ videoCount }} · 图片 {{ imageCount }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">任务</div>
+        <div class="value">{{ jobs.length }}</div>
+        <div class="hint">成功 {{ successCount }} · 失败 {{ failedCount }} · 进行中 {{ activeCount }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">平台</div>
+        <div class="value">{{ platforms.length }}</div>
+        <div class="hint">已接入 Web 发布</div>
+      </div>
+    </div>
 
-        <!-- 平台统计卡片 -->
-        <el-col :span="8">
-          <el-card class="stat-card">
-            <div class="stat-card-content">
-              <div class="stat-icon platform-icon">
-                <el-icon><Platform /></el-icon>
-              </div>
-              <div class="stat-info">
-                <div class="stat-value">{{ platformStats.total }}</div>
-                <div class="stat-label">已接入平台</div>
-              </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>平台账号健康度</h3></div>
+        <div class="panel-body">
+          <div v-for="p in platformHealth" :key="p.id" class="health-row">
+            <div>
+              <strong>{{ p.name }}</strong>
+              <span class="muted">{{ p.total }} 个账号</span>
             </div>
-            <div class="stat-footer">
-              <div class="stat-detail">
-                <el-tooltip content="快手账号" placement="top">
-                  <el-tag size="small" type="success">{{ platformStats.kuaishou }}</el-tag>
-                </el-tooltip>
-                <el-tooltip content="抖音账号" placement="top">
-                  <el-tag size="small" type="danger">{{ platformStats.douyin }}</el-tag>
-                </el-tooltip>
-                <el-tooltip content="视频号账号" placement="top">
-                  <el-tag size="small" type="warning">{{ platformStats.channels }}</el-tag>
-                </el-tooltip>
-                <el-tooltip content="小红书账号" placement="top">
-                  <el-tag size="small" type="info">{{ platformStats.xiaohongshu }}</el-tag>
-                </el-tooltip>
-              </div>
+            <div class="tags">
+              <el-tag size="small" type="success" effect="plain">有效 {{ p.valid }}</el-tag>
+              <el-tag size="small" type="danger" effect="plain">异常 {{ p.bad }}</el-tag>
+              <el-tag size="small" effect="plain">未知 {{ p.unknown }}</el-tag>
             </div>
-          </el-card>
-        </el-col>
-
-        <!-- 素材统计卡片 -->
-        <el-col :span="8">
-          <el-card class="stat-card">
-            <div class="stat-card-content">
-              <div class="stat-icon content-icon">
-                <el-icon><Document /></el-icon>
-              </div>
-              <div class="stat-info">
-                <div class="stat-value">{{ contentStats.total }}</div>
-                <div class="stat-label">素材总数</div>
-              </div>
-            </div>
-            <div class="stat-footer">
-              <div class="stat-detail">
-                <span>视频: {{ contentStats.videos }}</span>
-                <span>图片: {{ contentStats.images }}</span>
-                <span>其他: {{ contentStats.others }}</span>
-              </div>
-            </div>
-          </el-card>
-        </el-col>
-      </el-row>
-
-      <!-- 快捷操作区域 -->
-      <div class="quick-actions">
-        <h2>快捷操作</h2>
-        <el-row :gutter="20">
-          <el-col :span="6">
-            <el-card class="action-card" @click="navigateTo('/account-management')">
-              <div class="action-icon">
-                <el-icon><UserFilled /></el-icon>
-              </div>
-              <div class="action-title">账号管理</div>
-              <div class="action-desc">管理所有平台账号</div>
-            </el-card>
-          </el-col>
-          <el-col :span="6">
-            <el-card class="action-card" @click="navigateTo('/material-management')">
-              <div class="action-icon">
-                <el-icon><Upload /></el-icon>
-              </div>
-              <div class="action-title">素材管理</div>
-              <div class="action-desc">上传和管理视频素材</div>
-            </el-card>
-          </el-col>
-          <el-col :span="6">
-            <el-card class="action-card" @click="navigateTo('/publish-center')">
-              <div class="action-icon">
-                <el-icon><Timer /></el-icon>
-              </div>
-              <div class="action-title">发布中心</div>
-              <div class="action-desc">发布内容到各平台</div>
-            </el-card>
-          </el-col>
-          <el-col :span="6">
-            <el-card class="action-card" @click="navigateTo('/about')">
-              <div class="action-icon">
-                <el-icon><DataAnalysis /></el-icon>
-              </div>
-              <div class="action-title">关于系统</div>
-              <div class="action-desc">查看系统信息</div>
-            </el-card>
-          </el-col>
-        </el-row>
+          </div>
+          <el-empty v-if="!platformHealth.length" description="暂无账号" :image-size="64" />
+        </div>
       </div>
 
-      <!-- 素材列表 -->
-      <div class="recent-tasks">
-        <div class="section-header">
-          <h2>最近上传素材</h2>
-          <el-button text @click="navigateTo('/material-management')">查看全部</el-button>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>快捷入口</h3>
         </div>
-
-        <el-table :data="recentMaterials" style="width: 100%" v-loading="loading">
-          <el-table-column prop="filename" label="文件名" width="300" />
-          <el-table-column prop="filesize" label="文件大小" width="120">
-            <template #default="scope">
-              {{ scope.row.filesize }} MB
-            </template>
-          </el-table-column>
-          <el-table-column prop="upload_time" label="上传时间" width="200" />
-          <el-table-column label="类型" width="100">
-            <template #default="scope">
-              <el-tag
-                :type="getFileTypeTag(scope.row.filename)"
-                effect="plain"
-                size="small"
-              >
-                {{ getFileType(scope.row.filename) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <el-empty v-if="!loading && recentMaterials.length === 0" description="暂无素材数据" />
+        <div class="panel-body shortcuts">
+          <el-button @click="$router.push('/accounts')">扫码登录账号</el-button>
+          <el-button @click="$router.push('/materials')">上传素材</el-button>
+          <el-button type="primary" @click="$router.push('/publish')">发布内容</el-button>
+          <el-button @click="$router.push('/jobs')">查看任务</el-button>
+          <el-button @click="$router.push('/settings')">设置</el-button>
+        </div>
+        <div class="panel-head"><h3>最近任务</h3></div>
+        <div class="panel-body">
+          <el-table :data="jobs.slice(0, 6)" size="small" empty-text="暂无任务">
+            <el-table-column label="平台" width="100">
+              <template #default="{ row }">{{ row.payload?.platform }}</template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="90">
+              <template #default="{ row }">
+                <el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="信息" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.error || row.payload?.title || '-' }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import {
-  User, UserFilled, Platform, Document,
-  Upload, Timer, DataAnalysis
-} from '@element-plus/icons-vue'
+import { computed, onMounted, ref } from 'vue'
 import { accountApi } from '@/api/account'
 import { materialApi } from '@/api/material'
-import { useAccountStore } from '@/stores/account'
-import { useAppStore } from '@/stores/app'
+import { jobsApi } from '@/api/jobs'
 
-const router = useRouter()
-const accountStore = useAccountStore()
-const appStore = useAppStore()
 const loading = ref(false)
+const accounts = ref([])
+const materials = ref([])
+const jobs = ref([])
+const platforms = ref([])
 
-// 账号统计数据 - 从真实数据计算
-const accountStats = computed(() => {
-  const accounts = accountStore.accounts
-  const normal = accounts.filter(a => a.status === '正常').length
-  const abnormal = accounts.filter(a => a.status !== '正常' && a.status !== '验证中').length
-  return {
-    total: accounts.length,
-    normal,
-    abnormal
-  }
-})
+const videoCount = computed(() => materials.value.filter((m) => m.kind === 'video').length)
+const imageCount = computed(() => materials.value.filter((m) => m.kind === 'image').length)
+const successCount = computed(() => jobs.value.filter((j) => j.status === 'success').length)
+const failedCount = computed(() => jobs.value.filter((j) => j.status === 'failed').length)
+const activeCount = computed(() => jobs.value.filter((j) => j.status === 'queued' || j.status === 'running').length)
+const validCount = computed(() => accounts.value.filter((a) => a.status === 'valid').length)
+const invalidCount = computed(() => accounts.value.filter((a) => a.status === 'invalid' || a.status === 'missing').length)
 
-// 平台统计数据 - 从真实数据计算
-const platformStats = computed(() => {
-  const accounts = accountStore.accounts
-  const kuaishou = accounts.filter(a => a.platform === '快手').length
-  const douyin = accounts.filter(a => a.platform === '抖音').length
-  const channels = accounts.filter(a => a.platform === '视频号').length
-  const xiaohongshu = accounts.filter(a => a.platform === '小红书').length
-  // 统计有账号的平台数量
-  const total = [kuaishou, douyin, channels, xiaohongshu].filter(n => n > 0).length
-  return { total, kuaishou, douyin, channels, xiaohongshu }
-})
+const platformHealth = computed(() =>
+  platforms.value.map((p) => {
+    const list = accounts.value.filter((a) => a.platform === p.id)
+    return {
+      id: p.id,
+      name: p.name,
+      total: list.length,
+      valid: list.filter((a) => a.status === 'valid').length,
+      bad: list.filter((a) => a.status === 'invalid' || a.status === 'missing').length,
+      unknown: list.filter((a) => !a.status || a.status === 'unknown').length
+    }
+  })
+)
 
-// 素材统计数据 - 从真实数据计算
-const videoExtensions = ['.mp4', '.avi', '.mov', '.wmv', '.flv', '.mkv']
-const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
+const statusType = (s) => ({ success: 'success', failed: 'danger', running: 'warning', queued: 'info' }[s] || 'info')
 
-const contentStats = computed(() => {
-  const materials = appStore.materials
-  const videos = materials.filter(m => videoExtensions.some(ext => m.filename.toLowerCase().endsWith(ext))).length
-  const images = materials.filter(m => imageExtensions.some(ext => m.filename.toLowerCase().endsWith(ext))).length
-  return {
-    total: materials.length,
-    videos,
-    images,
-    others: materials.length - videos - images
-  }
-})
-
-// 最近上传的素材（最多显示5条）
-const recentMaterials = computed(() => {
-  return [...appStore.materials]
-    .sort((a, b) => new Date(b.upload_time) - new Date(a.upload_time))
-    .slice(0, 5)
-})
-
-// 获取文件类型
-const getFileType = (filename) => {
-  if (videoExtensions.some(ext => filename.toLowerCase().endsWith(ext))) return '视频'
-  if (imageExtensions.some(ext => filename.toLowerCase().endsWith(ext))) return '图片'
-  return '其他'
-}
-
-// 获取文件类型标签颜色
-const getFileTypeTag = (filename) => {
-  const type = getFileType(filename)
-  return { '视频': 'success', '图片': 'warning', '其他': 'info' }[type] || 'info'
-}
-
-// 导航到指定路由
-const navigateTo = (path) => {
-  router.push(path)
-}
-
-// 加载数据
-const fetchDashboardData = async () => {
+const refresh = async () => {
   loading.value = true
   try {
-    // 并行获取账号和素材数据
-    const [accountRes, materialRes] = await Promise.allSettled([
-      accountApi.getAccounts(),
-      materialApi.getAllMaterials()
+    const [p, a, m, j] = await Promise.all([
+      accountApi.getPlatforms(),
+      accountApi.getAccounts(true),
+      materialApi.getAllMaterials(),
+      jobsApi.list(30)
     ])
-
-    if (accountRes.status === 'fulfilled' && accountRes.value.code === 200) {
-      accountStore.setAccounts(accountRes.value.data)
-    }
-    if (materialRes.status === 'fulfilled' && materialRes.value.code === 200) {
-      appStore.setMaterials(materialRes.value.data)
-    }
-  } catch (error) {
-    console.error('获取仪表盘数据失败:', error)
+    platforms.value = p.data || []
+    accounts.value = a.data || []
+    materials.value = m.data || []
+    jobs.value = j.data || []
   } finally {
     loading.value = false
   }
 }
 
-onMounted(() => {
-  fetchDashboardData()
-})
+onMounted(refresh)
 </script>
 
-<style lang="scss" scoped>
-@use '@/styles/variables.scss' as *;
-
-.dashboard {
-  .page-header {
-    margin-bottom: 20px;
-
-    h1 {
-      font-size: 24px;
-      color: $text-primary;
-      margin: 0;
-    }
-  }
-
-  .dashboard-content {
-    .stat-card {
-      height: 140px;
-      margin-bottom: 20px;
-
-      .stat-card-content {
-        display: flex;
-        align-items: center;
-        margin-bottom: 15px;
-
-        .stat-icon {
-          width: 60px;
-          height: 60px;
-          border-radius: 50%;
-          background-color: rgba($primary-color, 0.1);
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          margin-right: 15px;
-
-          .el-icon {
-            font-size: 30px;
-            color: $primary-color;
-          }
-
-          &.platform-icon {
-            background-color: rgba($success-color, 0.1);
-
-            .el-icon {
-              color: $success-color;
-            }
-          }
-
-          &.content-icon {
-            background-color: rgba($info-color, 0.1);
-
-            .el-icon {
-              color: $info-color;
-            }
-          }
-        }
-
-        .stat-info {
-          .stat-value {
-            font-size: 24px;
-            font-weight: bold;
-            color: $text-primary;
-            line-height: 1.2;
-          }
-
-          .stat-label {
-            font-size: 14px;
-            color: $text-secondary;
-          }
-        }
-      }
-
-      .stat-footer {
-        border-top: 1px solid $border-lighter;
-        padding-top: 10px;
-
-        .stat-detail {
-          display: flex;
-          justify-content: space-between;
-          color: $text-secondary;
-          font-size: 13px;
-
-          .el-tag {
-            margin-right: 5px;
-          }
-        }
-      }
-    }
-
-    .quick-actions {
-      margin: 20px 0 30px;
-
-      h2 {
-        font-size: 18px;
-        margin-bottom: 15px;
-        color: $text-primary;
-      }
-
-      .action-card {
-        height: 160px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.3s;
-
-        &:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-        }
-
-        .action-icon {
-          width: 50px;
-          height: 50px;
-          border-radius: 50%;
-          background-color: rgba($primary-color, 0.1);
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          margin-bottom: 15px;
-
-          .el-icon {
-            font-size: 24px;
-            color: $primary-color;
-          }
-        }
-
-        .action-title {
-          font-size: 16px;
-          font-weight: bold;
-          color: $text-primary;
-          margin-bottom: 5px;
-        }
-
-        .action-desc {
-          font-size: 13px;
-          color: $text-secondary;
-          text-align: center;
-        }
-      }
-    }
-
-    .recent-tasks {
-      margin-top: 30px;
-
-      .section-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 15px;
-
-        h2 {
-          font-size: 18px;
-          color: $text-primary;
-          margin: 0;
-        }
-      }
-    }
-  }
+<style scoped>
+.actions { display: flex; gap: 8px; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 14px;
 }
+@media (max-width: 1100px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 0;
+  h3 { margin: 0; font-size: 15px; }
+}
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+.health-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.health-row:last-child { border-bottom: 0; }
+.muted { margin-left: 8px; color: #64748b; font-size: 12px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
 </style>

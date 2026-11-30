@@ -1,30 +1,21 @@
 import { http } from '@/utils/request'
 
-// 素材管理API
+const apiBase = import.meta.env.VITE_API_BASE_URL || '/api'
+
 export const materialApi = {
-  // 获取所有素材
-  getAllMaterials: () => {
-    return http.get('/getFiles')
+  getAllMaterials() {
+    return http.get('/media')
   },
-  
-  // 上传素材
-  uploadMaterial: (formData, onUploadProgress) => {
-    // 使用http.upload方法，它已经配置了正确的Content-Type
-    return http.upload('/uploadSave', formData, onUploadProgress)
+
+  uploadMaterial(formData, onUploadProgress) {
+    return http.upload('/media', formData, onUploadProgress)
   },
-  
-  // 删除素材
-  deleteMaterial: (id) => {
-    return http.get(`/deleteFile?id=${id}`)
+
+  deleteMaterial(id) {
+    return http.delete(`/media/${encodeURIComponent(id)}`)
   },
-  
-  // 下载素材
-  downloadMaterial: (filePath) => {
-    return `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5409'}/download/${filePath}`
-  },
-  
-  // 获取素材预览URL
-  getMaterialPreviewUrl: (filename) => {
-    return `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5409'}/getFile?filename=${filename}`
+
+  getMaterialPreviewUrl(id) {
+    return `${apiBase}/media/${encodeURIComponent(id)}/file`
   }
 }
