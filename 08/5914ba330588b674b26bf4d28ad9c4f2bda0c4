@@ -1,0 +1,179 @@
+sau_frontend/src/views/Accounts.vue
+  s_c8bf3a2edb28bf::t_171d0cea4ee0dd 2,4-6,8-9,11-14,24-32,60,98-99,103,111,113-126,131-142,150-152,154-155,157-158,162-165,168-172,175,177-180,183-186,188,191-193,197-208,210-214,216-218,220-223,225-228,230,232,235-237,241,245-250
+  s_c8bf3a2edb28bf::t_56166d1477bfef 10,15-23,33-45,48-54,58,62-66,68-83,85-86,88-90,93-95,100-102,109,112,127-130,143-146,148,176,196,209,215,229,238-239,251-257
+web_api/services/publisher.py
+  s_c8bf3a2edb28bf::t_3a72a751337210 1-7,9-41,43,45-56,58,63,65-96,98-123,125-149,151-152,156-164,166-170,173-183,185-189,191-201,203-220,225-229,231-232,249-263,265-266,268-281,283-320
+  s_c8bf3a2edb28bf::t_d8a3e118d9fcb6 8,42,44,57,59-62,64,97,124,150,153-155,165,171-172,184,190,202,221-224,230,233-248,264,267,282
+web_api/platforms.py
+  s_c8bf3a2edb28bf::t_334eb1ae5f2f2b 1,4,14-15,19-50
+  s_c8bf3a2edb28bf::t_14ca839fd2cad4 2-3,5-13,16-18,51-63
+sau_commands/arguments.py
+  s_c8bf3a2edb28bf::t_ea74b63b5e5683 12,21-26,28
+  s_c8bf3a2edb28bf::t_46c2e2e7805406 4,19-20,27,29-32,34-38
+  s_3369fb231f6fa8::t_c4ec5faeb35d01 13
+sau_frontend/src/components/PageState.vue
+  s_c8bf3a2edb28bf::t_80c566dab672ac 1-32
+sau_frontend/src/views/About.vue
+  s_c8bf3a2edb28bf::t_064bbb468c64e1 11,15-17,19,25-27
+  s_c8bf3a2edb28bf::t_1911c9e3333287 24
+  s_c8bf3a2edb28bf::t_087ea5f0251632 2-6,8-10,12-14,18,20
+sau_frontend/src/views/Materials.vue
+  s_c8bf3a2edb28bf::t_b0e58e2eea17bd 2,4-5,7-12,14,16-17,25-30,37-44,54-55,75-76,105,108-109,111,113-117,120-127,129-134,136,138-139,141-144,148-150,169-172,174,207-208,210-212,214-218,220-223,225,227-232,235-240,242-247,249-258,260,262-265,267
+  s_c8bf3a2edb28bf::t_0e466a96fc3472 6,13,18-24,31-35,45-53,56-60,62-64,66-68,70-72,77-100,106,110,112,118-119,151,153-161,163-165,173,177-180,182-184,187-189,191,195-196,199-204,213,226,234
+sau_frontend/src/views/Jobs.vue
+  s_c8bf3a2edb28bf::t_e730c18c009069 1-5,7-20,49-50,80-84,88,90,92-95,97,100-105,107,110-114,119-120,134,136-137,146-147,160-171,174-183,187-188
+  s_c8bf3a2edb28bf::t_788b89d41cd389 6,21-48,51-79,85-87,89,91,96,98-99,106,108-109,115-118,121-133,135,138-145,148-159,172-173,184-186
+sau_commands/kuaishou.py
+  s_c8bf3a2edb28bf::t_2712432c301d75 86,88-94
+.gitignore
+  s_c8bf3a2edb28bf::t_54f169b8eb0501 188
+  s_c8bf3a2edb28bf::t_4a5dca2cf49c8d 194
+README.md
+  s_c8bf3a2edb28bf::t_bbd1a9fcc5e8f5 140
+web_api/services/media_store.py
+  s_c8bf3a2edb28bf::t_500310f08dc3d5 1-5,7-12,14,16-17,19-26,28-34,36,40-46,54,57-59,64-70,72-77,81-84,86-105,111-113
+  s_c8bf3a2edb28bf::t_bb63dfb5b9af3d 6,13,15,18,27,35,37-39,47-53,55-56,60-63,71,78-80,85,106-110,114-132
+sau_frontend/src/styles/variables.scss
+  s_c8bf3a2edb28bf::t_5b0d1e1cb8188a 1-12
+sau_frontend/src/api/material.js
+  s_c8bf3a2edb28bf::t_29f6ef75fb6238 3-4,6-7,9-11,13-15,17-19,21
+web_api/routers/__init__.py
+  s_c8bf3a2edb28bf::t_bf38c680cacd3d 1
+sau_frontend/src/layout/BasicLayout.vue
+  s_c8bf3a2edb28bf::t_6ac454753b335b 1-78,81-93,95-300
+  s_c8bf3a2edb28bf::t_43c223b196dc6d 79-80,94
+web_api/services/__init__.py
+  s_c8bf3a2edb28bf::t_9a8e75d014c82b 1
+docs/web-admin.md
+  s_c8bf3a2edb28bf::t_4b2fabdf46e09b 18,20,22,30-31
+  s_c8bf3a2edb28bf::t_2933bef61ae97b 57-59,61
+  s_c8bf3a2edb28bf::t_daf2a001cccf2d 11-12,34,36
+  s_c8bf3a2edb28bf::t_2970937e0715fc 1-8,10,13-17,19,21,23-29,33,35,37,46-56,60
+  s_c8bf3a2edb28bf::t_ceed7440fe8fc0 38-45
+  s_c8bf3a2edb28bf::t_014be2272389f2 32
+  s_c8bf3a2edb28bf::t_b26e54220e8cfc 9
+web_api/routers/settings.py
+  s_c8bf3a2edb28bf::t_cce9a202447e3b 1-40
+sau_frontend/src/views/Settings.vue
+  s_c8bf3a2edb28bf::t_c906e65f6de5a3 1-93
+sau_frontend/src/api/account.js
+  s_c8bf3a2edb28bf::t_7d7dc1d9e54293 3-4,6-7,10-15,18-19,22-23,26-32,34
+sau_commands/bilibili.py
+  s_c8bf3a2edb28bf::t_e2b56bc799597e 3-4,8
+  s_c8bf3a2edb28bf::t_033820ae68e306 79,109
+sau_frontend/vite.config.js
+  s_c8bf3a2edb28bf::t_33c0ddb0836098 26
+sau_frontend/src/api/jobs.js
+  s_c8bf3a2edb28bf::t_d9e3948eab19be 4-7
+  s_c8bf3a2edb28bf::t_ed758e72f7c768 1-3,8-17
+web_api/app.py
+  s_c8bf3a2edb28bf::t_78f521f3ccda3d 30-34
+  s_c8bf3a2edb28bf::t_cd594b76a64834 9,12,24,42,58-64
+  s_c8bf3a2edb28bf::t_6545e35723f5e0 1-8,10-11,13-23,25-29,35-41,43-44,56-57
+  s_c8bf3a2edb28bf::t_a072ce0c525f27 45-55
+web_api/services/login.py
+  s_c8bf3a2edb28bf::t_64d76c5e0eefe7 2-5,8-15,18-23,27-36,39,59-96,103,105-108,118,122-123,183-193
+  s_c8bf3a2edb28bf::t_60596ae4ba5452 7,38,98-101,120-121,124-130,139-167,169-182,198-199
+  s_c8bf3a2edb28bf::t_9061ab899ceb8d 1,6,16-17,24-26,37,40-58,97,102,104,109-117,119,131-138,168,194-197
+sau_commands/tencent.py
+  s_c8bf3a2edb28bf::t_2cf81089af77a2 72,74-80
+web_api/routers/accounts.py
+  s_c8bf3a2edb28bf::t_8e7eee91530e4f 4-5
+  s_c8bf3a2edb28bf::t_438301e88f7e5d 1-3,7-8,11-17,32-40,43-56,60-64,67-68,70-74,76-79,113,115-121
+  s_c8bf3a2edb28bf::t_dfcf9ea2742d01 9-10,18-31,57-59,65-66,69,80-81
+  s_c8bf3a2edb28bf::t_532a05307aceee 6,41-42,75,82-83,112,114
+  s_c8bf3a2edb28bf::t_e266cc71a4667e 84-111
+docs/legacy-web.md
+  s_c8bf3a2edb28bf::t_ae3ce0aed25243 50-54
+web_api/services/validate.py
+  s_c8bf3a2edb28bf::t_970d2de181f961 56-64
+  s_c8bf3a2edb28bf::t_8b30d56523aa50 1-55,65-110
+sau_frontend/src/views/Dashboard.vue
+  s_c8bf3a2edb28bf::t_c22b6cb4d64176 92,95-97,99,154,161
+  s_c8bf3a2edb28bf::t_9b526acec36a18 2,4-5,7-11,14-17,19-25,27,29-30,32,34-35,37-38,57-64,66,68-81,89,98,100-103,122,124,127-128,130,133-136,142,147-148,150-152,155-159,162-165
+  s_c8bf3a2edb28bf::t_8b51a8963a8900 6,18,26,28,31,33,39-44,46-49,51-53,56,65,67,104-120,129,131,145-146,149,153,160,166-173,175-177
+start-web.sh
+  s_c8bf3a2edb28bf::t_efa05638e47c4b 1-10,13,32,34
+  s_c8bf3a2edb28bf::t_50a2508ea1a5dd 11-12,14-31,33,37-39,41
+  s_c8bf3a2edb28bf::t_60b449011a0c55 35-36,40
+web_api/services/jobs.py
+  s_c8bf3a2edb28bf::t_6e6ff8a34471d3 1,11,23,26,29-32,45-46,49,64,66,70-78,83-84,88,92-95,97
+  s_c8bf3a2edb28bf::t_c0f9891ffb435b 5,14,16,22,35-37,87,99
+  s_c8bf3a2edb28bf::t_4238bb0869b0c6 2-4,6-10,12-13,15,17-21,24-25,27-28,33-34,38-44,47-48,50-63,65,67-69,79-82,85-86,89-91,98,100-103
+  s_c8bf3a2edb28bf::t_e01581fba53471 96
+sau_frontend/src/styles/index.scss
+  s_c8bf3a2edb28bf::t_e3f06edaa604ea 2,4-7,10-11,13-18,21-23,26-28,31-34,37,39-54,57-61,64-65,68-71,74-77,80-115,118-129
+sau_frontend/src/router/index.js
+  s_c8bf3a2edb28bf::t_3bcf4e234f9c7d 2,7-39,46-51,60
+  s_c8bf3a2edb28bf::t_59f1a624e22605 40-45
+pyproject.toml
+  s_c8bf3a2edb28bf::t_88573219a1a4f5 28-31
+  s_c8bf3a2edb28bf::t_559d1efed84a03 42
+web_api/services/accounts.py
+  s_c8bf3a2edb28bf::t_f2931590ddb59b 1-7,9-19,21-27,29-36,38-41,43-87
+  s_c8bf3a2edb28bf::t_2451456495ca66 8,20,28,37,42
+web_api/schemas.py
+  s_c8bf3a2edb28bf::t_420f6b048aff5a 30,34-42
+  s_c8bf3a2edb28bf::t_85f54efa45aa97 1-29,31-33
+sau_frontend/src/api/index.js
+  s_c8bf3a2edb28bf::t_428d26dbf62c52 5-6
+sau_frontend/src/utils/request.js
+  s_c8bf3a2edb28bf::t_fdd57f3ba3bb61 43,45-51,53-56,64,70,75
+sau_commands/douyin.py
+  s_c8bf3a2edb28bf::t_0953d7bf27c4f0 103,105-111
+web_api/routers/media.py
+  s_c8bf3a2edb28bf::t_c2702b8b43203c 1-3,5-8,10-20,22,30-36,41-48,50
+  s_c8bf3a2edb28bf::t_8cc3a5084e3e15 4,9,21,23-29,37-40,49
+web_api/__main__.py
+  s_c8bf3a2edb28bf::t_56e72d5267fe7a 1-3,6-9,14-15,18-23
+  s_c8bf3a2edb28bf::t_130413bfb07b7b 4-5,10-13,16-17
+web_api/services/job_db.py
+  s_c8bf3a2edb28bf::t_ccd3a6d64d1d7f 1-46,50-53,56,59-165
+  s_c8bf3a2edb28bf::t_f09ea8afefb348 47-49,54-55,57-58
+web_api/routers/jobs.py
+  s_c8bf3a2edb28bf::t_b430306b52648d 1-3,5,7-10,12-16,22-27,32-36,39,41-44
+  s_c8bf3a2edb28bf::t_f593de4631dcec 4,28,38,40,45-52,60
+  s_c8bf3a2edb28bf::t_2ad1dfe963ee55 6,11,17-21,29-31,37,53-59,61-63
+sau_frontend/src/api/settings.js
+  s_c8bf3a2edb28bf::t_8912d1de6b6888 1-7
+sau_commands/xiaohongshu.py
+  s_c8bf3a2edb28bf::t_f9033efbcd70d6 85,87-93
+sau_frontend/src/App.vue
+  s_c8bf3a2edb28bf::t_e39d6b51a670f2 2
+sau_frontend/index.html
+  s_c8bf3a2edb28bf::t_000bc0622c4038 2,7
+sau_frontend/src/views/Publish.vue
+  s_c8bf3a2edb28bf::t_ece12674d6cc1b 250
+  s_c8bf3a2edb28bf::t_028381a18e3a78 2-5,8,24-37,39,41,43-77,79-80,82-97,104-107,137-145,147-152,154-168,179,181-182,185-195,197-200,212-216,218-224,240-249,273-283,287-289,296-298,303,305-307,309-311,318,321-327,329-330,339,342-343,351,355-356,358-360,362-365,367,369-372,374-375,377-382,384-388,390-402,409
+  s_c8bf3a2edb28bf::t_e5a30bc56442d3 331
+  s_c8bf3a2edb28bf::t_8f48ed42b1ccaa 6,11-23,40,81,108-136,153,176-177,183-184,201,203-209,217,225-226,230-233,239,251-257,260-265,267-269,292-293,299,301-302,313-315,320,328,332-338,340-341,344-348,357,368,405-408
+  s_c8bf3a2edb28bf::t_58cfa66d9f23cf 202
+  s_c8bf3a2edb28bf::t_2184d1f193c508 234-236
+  s_c8bf3a2edb28bf::t_10e03e86300ffd 98-103
+web_api/__init__.py
+  s_c8bf3a2edb28bf::t_720ae467ae13fb 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "085914ba330588b674b26bf4d28ad9c4f2bda0c4",
+  "prompts": {},
+  "sessions": {
+    "s_3369fb231f6fa8": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "5ec404e9-a370-4d78-bd6b-7167da27bbb1",
+        "model": "default"
+      },
+      "human_author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    },
+    "s_c8bf3a2edb28bf": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d47b39f4-311b-48c9-bdf8-5c5edb824b76",
+        "model": "default"
+      },
+      "human_author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
