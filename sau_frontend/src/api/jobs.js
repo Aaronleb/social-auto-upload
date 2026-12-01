@@ -13,5 +13,13 @@ export const jobsApi = {
 
   publish(payload) {
     return http.post('/jobs/publish', payload)
+  },
+
+  cancel(jobId) {
+    return http.post(`/jobs/${encodeURIComponent(jobId)}/cancel`)
+  },
+
+  retry(jobId) {
+    return http.post(`/jobs/${encodeURIComponent(jobId)}/retry`)
   }
 }

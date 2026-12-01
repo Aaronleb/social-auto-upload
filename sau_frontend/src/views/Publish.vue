@@ -132,8 +132,37 @@
               <el-input v-model="form.declaration" placeholder="抖音声明选项原文，可空" />
             </el-form-item>
 
+            <el-form-item v-if="hasExtra('product_link')" label="商品链接">
+              <el-input v-model="form.product_link" placeholder="可选" />
+            </el-form-item>
+
+            <el-form-item v-if="hasExtra('product_title')" label="商品标题">
+              <el-input v-model="form.product_title" placeholder="可选" />
+            </el-form-item>
+
+            <el-form-item v-if="form.action === 'upload-video' && hasExtra('thumbnail_landscape')" label="横版封面">
+              <el-select v-model="form.thumbnail_landscape_id" clearable filterable style="width: 100%">
+                <el-option v-for="m in imageMaterials" :key="m.id" :label="m.name" :value="m.id" />
+              </el-select>
+            </el-form-item>
+
+            <el-form-item v-if="form.action === 'upload-video' && hasExtra('thumbnail_portrait')" label="竖版封面">
+              <el-select v-model="form.thumbnail_portrait_id" clearable filterable style="width: 100%">
+                <el-option v-for="m in imageMaterials" :key="m.id" :label="m.name" :value="m.id" />
+              </el-select>
+            </el-form-item>
+
             <el-form-item v-if="form.action === 'upload-note' && form.platform === 'douyin'" label="BGM">
               <el-input v-model="form.bgm" placeholder="搜索选用的音乐名，可空" />
+            </el-form-item>
+
+            <el-form-item label="无头模式">
+              <el-switch v-model="form.headless" />
+              <span class="field-hint" style="margin-left: 10px">关闭后弹出浏览器，便于排障</span>
+            </el-form-item>
+
+            <el-form-item label="Debug">
+              <el-switch v-model="form.debug" />
             </el-form-item>
 
             <el-form-item>
@@ -200,18 +229,24 @@ const form = reactive({
   file_id: '',
   image_ids: [],
   thumbnail_id: '',
+  thumbnail_landscape_id: '',
+  thumbnail_portrait_id: '',
   tid: 21,
   draft: false,
   short_title: '',
   category: '',
   collection: '',
   declaration: '',
-  bgm: ''
+  product_link: '',
+  product_title: '',
+  bgm: '',
+  headless: true,
+  debug: false
 })
 
 const currentPlatform = computed(() => platforms.value.find((p) => p.id === form.platform))
 const platformAccounts = computed(() => accounts.value.filter((a) => a.platform === form.platform))
-const videoMaterials = computed(() => materials.value.filter((m) => m.kind === 'video' || m.kind === 'file'))
+const videoMaterials = computed(() => materials.value.filter((m) => m.kind === 'video'))
 const imageMaterials = computed(() => materials.value.filter((m) => m.kind === 'image'))
 const statusType = (s) => ({ success: 'success', failed: 'danger', running: 'warning', queued: 'info' }[s] || 'info')
 const hasExtra = (name) => (currentPlatform.value?.extra_fields || []).includes(name)
@@ -248,13 +283,19 @@ const resetForm = () => {
   form.file_id = ''
   form.image_ids = []
   form.thumbnail_id = ''
+  form.thumbnail_landscape_id = ''
+  form.thumbnail_portrait_id = ''
   form.tid = 21
   form.draft = false
   form.short_title = ''
   form.category = ''
   form.collection = ''
   form.declaration = ''
+  form.product_link = ''
+  form.product_title = ''
   form.bgm = ''
+  form.headless = true
+  form.debug = false
 }
 
 const applyQuery = () => {
@@ -329,15 +370,25 @@ const submit = async () => {
       file_id: form.action === 'upload-video' ? form.file_id : null,
       image_ids: form.action === 'upload-note' ? form.image_ids : [],
       thumbnail_id: form.action === 'upload-video' ? form.thumbnail_id || null : null,
+      thumbnail_landscape_id:
+        form.action === 'upload-video' && hasExtra('thumbnail_landscape')
+          ? form.thumbnail_landscape_id || null
+          : null,
+      thumbnail_portrait_id:
+        form.action === 'upload-video' && hasExtra('thumbnail_portrait')
+          ? form.thumbnail_portrait_id || null
+          : null,
       tid: hasExtra('tid') ? form.tid : null,
       draft: hasExtra('draft') ? form.draft : false,
       short_title: hasExtra('short_title') ? form.short_title || null : null,
       category: hasExtra('category') ? form.category || null : null,
       collection: hasExtra('collection') ? form.collection || null : null,
       declaration: hasExtra('declaration') ? form.declaration || null : null,
+      product_link: hasExtra('product_link') ? form.product_link || null : null,
+      product_title: hasExtra('product_title') ? form.product_title || null : null,
       bgm: form.action === 'upload-note' && form.platform === 'douyin' ? form.bgm || null : null,
-      headless: true,
-      debug: false,
+      headless: form.headless,
+      debug: form.debug,
       check_cookie: true
     })
     ElMessage.success('已加入发布队列')

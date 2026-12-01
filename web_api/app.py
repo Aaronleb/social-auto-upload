@@ -2,14 +2,21 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
+from conf import BASE_DIR
 from web_api.routers import accounts, jobs, media, settings
 from web_api.schemas import ApiResponse
 from web_api.services.jobs import job_store
 from web_api.services.job_db import DB_PATH
+
+FRONTEND_DIST = Path(BASE_DIR) / "sau_frontend" / "dist"
+APP_VERSION = "0.2.1"
 
 
 @asynccontextmanager
@@ -21,7 +28,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="social-auto-upload web admin",
-    version="0.2.0",
+    version=APP_VERSION,
     lifespan=lifespan,
 )
 
@@ -42,23 +49,42 @@ app.include_router(jobs.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
 
 
-@app.get("/")
-async def root():
-    return {
-        "name": "social-auto-upload web admin",
-        "docs": "/docs",
-        "health": "/api/health",
-        "frontend": "http://127.0.0.1:5173",
-        "hint": "This is the API server. Open /docs for Swagger, or start sau_frontend for the UI.",
-    }
-
-
 @app.get("/api/health")
 async def health():
     return ApiResponse(
         data={
             "status": "ok",
             "jobs_db": str(DB_PATH),
-            "version": "0.2.0",
+            "version": APP_VERSION,
+            "frontend_dist": FRONTEND_DIST.is_dir(),
         }
     )
+
+
+if FRONTEND_DIST.is_dir():
+    assets_dir = FRONTEND_DIST / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+
+    @app.get("/")
+    async def spa_index():
+        # Frontend uses hash history; only index + /assets are required.
+        return FileResponse(FRONTEND_DIST / "index.html")
+
+    favicon = FRONTEND_DIST / "vite.svg"
+    if favicon.is_file():
+
+        @app.get("/vite.svg")
+        async def spa_favicon():
+            return FileResponse(favicon)
+else:
+
+    @app.get("/")
+    async def root():
+        return {
+            "name": "social-auto-upload web admin",
+            "docs": "/docs",
+            "health": "/api/health",
+            "frontend": "http://127.0.0.1:5173",
+            "hint": "API only. Build sau_frontend/dist or run Vite for the UI.",
+        }

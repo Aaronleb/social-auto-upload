@@ -1,6 +1,7 @@
 # Language: 中文
 import asyncio
 import unittest
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from uploader.douyin_uploader import main as douyin_main
@@ -97,6 +98,99 @@ class DouyinDeclarationTests(unittest.TestCase):
 
         context.close.assert_awaited_once()
         browser.close.assert_awaited_once()
+
+
+class DouyinQrRefreshTests(unittest.TestCase):
+    """抖音约每分钟静默换码，页面上没有「二维码失效」文案，只能靠 src 变化触发重推。"""
+
+    @staticmethod
+    def _page():
+        page = MagicMock()
+        page.url = "https://creator.douyin.com/"
+        expired = MagicMock()
+        expired.count = AsyncMock(return_value=0)
+        expired.is_visible = AsyncMock(return_value=False)
+        page.get_by_text.return_value.locator.return_value.first = expired
+        return page
+
+    def test_qr_refresh_is_repushed_when_src_changes(self):
+        srcs = iter(["src-a", "src-b"])
+        latest = {"src": "src-a"}
+        saved = []
+
+        async def fake_read(_page):
+            latest["src"] = next(srcs, "src-b")
+            return latest["src"]
+
+        async def fake_save(_page, _account, previous=None, qrcode_callback=None):
+            saved.append(previous)
+            # 真实实现保存的就是页面上的同一张码
+            return {
+                "image_path": f"/tmp/qr-{len(saved)}.png",
+                "image_data_url": latest["src"],
+            }
+
+        calls = {"n": 0}
+
+        async def fake_completed(_page):
+            calls["n"] += 1
+            return calls["n"] > 5
+
+        qrcode_info = {"image_path": "/tmp/qr-0.png", "image_data_url": "src-a"}
+        with (
+            patch.object(douyin_main, "_read_douyin_qrcode_src", fake_read),
+            patch.object(douyin_main, "_save_douyin_qrcode", fake_save),
+            patch.object(douyin_main, "_is_douyin_login_completed", fake_completed),
+            patch.object(douyin_main.asyncio, "sleep", AsyncMock()),
+        ):
+            result = asyncio.run(
+                douyin_main._wait_for_douyin_login(
+                    self._page(),
+                    "account.json",
+                    qrcode_info,
+                    poll_interval=0,
+                    max_checks=10,
+                )
+            )
+
+        self.assertTrue(result["success"])
+        self.assertEqual(len(saved), 1, "src 变化只应触发一次重推")
+        self.assertEqual(saved[0], Path("/tmp/qr-0.png"))
+
+    def test_no_repush_when_src_is_stable(self):
+        saved = []
+
+        async def fake_read(_page):
+            return "src-a"
+
+        async def fake_save(*args, **kwargs):
+            saved.append(args)
+
+        calls = {"n": 0}
+
+        async def fake_completed(_page):
+            calls["n"] += 1
+            return calls["n"] > 4
+
+        qrcode_info = {"image_path": "/tmp/qr-0.png", "image_data_url": "src-a"}
+        with (
+            patch.object(douyin_main, "_read_douyin_qrcode_src", fake_read),
+            patch.object(douyin_main, "_save_douyin_qrcode", fake_save),
+            patch.object(douyin_main, "_is_douyin_login_completed", fake_completed),
+            patch.object(douyin_main.asyncio, "sleep", AsyncMock()),
+        ):
+            result = asyncio.run(
+                douyin_main._wait_for_douyin_login(
+                    self._page(),
+                    "account.json",
+                    qrcode_info,
+                    poll_interval=0,
+                    max_checks=10,
+                )
+            )
+
+        self.assertTrue(result["success"])
+        self.assertEqual(saved, [])
 
 
 if __name__ == "__main__":

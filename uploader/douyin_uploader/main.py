@@ -150,6 +150,50 @@ async def douyin_setup(account_file, handle=False, return_detail=False, qrcode_c
     return result if return_detail else True
 
 
+DOUYIN_QRCODE_SELECTORS = (
+    'div#animate_qrcode_container img[src^="data:image"]',
+    'div[class*="animate_qrcode_container"] img[src^="data:image"]',
+    'div[class*="scan_qrcode_login_content"] img[src^="data:image"]',
+    'img[aria-label="二维码"]',
+)
+
+
+async def _scroll_login_card_into_view(page: Page) -> None:
+    """创作者门户是 4000px 固定宽度，登录卡片默认落在 1920 视口之外。
+
+    无头模式尤其明显：二维码虽然在 DOM 里，但视觉上完全不可见，
+    有头模式用户也看不到。把卡片滚进视口即可。
+    """
+    try:
+        await page.evaluate(
+            """() => {
+                const card = document.querySelector('[class*="login-card"]');
+                if (!card) return;
+                const r = card.getBoundingClientRect();
+                if (r.left < 0 || r.right > window.innerWidth) {
+                    card.scrollIntoView({inline: 'center', block: 'center'});
+                }
+            }"""
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def _read_douyin_qrcode_src(page: Page) -> str:
+    """轻量读取当前二维码 src（用于轮询是否被静默刷新）。"""
+    for sel in DOUYIN_QRCODE_SELECTORS:
+        locator = page.locator(sel).first
+        try:
+            if not await locator.count():
+                continue
+            src = await locator.get_attribute("src")
+        except Exception:  # noqa: BLE001
+            continue
+        if src:
+            return src
+    return ""
+
+
 async def _extract_douyin_qrcode_src(page: Page) -> str:
     # 等 SPA 加载完成（不只等"扫码登录"文字，否则抖音慢加载时 30s 就超时）。
     # 给 domcontentloaded 后足够时间让客户端 JS 注入登录卡。
@@ -160,17 +204,12 @@ async def _extract_douyin_qrcode_src(page: Page) -> str:
     scan_login_tab = page.get_by_text("扫码登录", exact=True).first
     # attached 状态：DOM 里出现即可，不要求 visible/渲染完整，避免 race
     await scan_login_tab.wait_for(state="attached", timeout=60000)
+    await _scroll_login_card_into_view(page)
 
     # 新版抖音创作者中心 (single_tab + animate_qrcode_container) 不再用 aria-label="二维码"。
     # 按优先级兜底多个 selector，至少一个能命中即可。
-    qrcode_selectors = [
-        'div#animate_qrcode_container img[src^="data:image"]',
-        'div[class*="animate_qrcode_container"] img[src^="data:image"]',
-        'div[class*="scan_qrcode_login_content"] img[src^="data:image"]',
-        'img[aria-label="二维码"]',
-    ]
     last_err: Exception | None = None
-    for sel in qrcode_selectors:
+    for sel in DOUYIN_QRCODE_SELECTORS:
         qrcode_img = page.locator(sel).first
         try:
             await qrcode_img.wait_for(state="attached", timeout=10000)
@@ -236,6 +275,7 @@ async def _is_douyin_login_completed(page: Page) -> bool:
 
 async def _wait_for_douyin_login(page: Page, account_file: str, qrcode_info: dict, qrcode_callback=None, poll_interval: int = 3, max_checks: int = 100) -> dict:
     qrcode_path = Path(qrcode_info["image_path"]) if qrcode_info.get("image_path") else None
+    qrcode_src = qrcode_info.get("image_data_url") or ""
     original_url = page.url
     saw_2fa = False
     for _ in range(max_checks):
@@ -252,6 +292,18 @@ async def _wait_for_douyin_login(page: Page, account_file: str, qrcode_info: dic
                     saw_2fa = True
             await asyncio.sleep(poll_interval)
             continue
+
+        # 抖音大约每分钟静默换一张二维码，页面上并没有「二维码失效」文案，
+        # 只靠文案判断永远等不到刷新，扫码时就会被告知“二维码已过期”。
+        # 这里比对 <img src>：一变就重存重推（网页端 SSE 也会跟着换图）。
+        latest_src = await _read_douyin_qrcode_src(page)
+        if latest_src and qrcode_src and latest_src != qrcode_src:
+            douyin_logger.info(_msg("🔄", "二维码已自动刷新，请扫最新的一张"))
+            qrcode_info = await _save_douyin_qrcode(page, account_file, qrcode_path, qrcode_callback=qrcode_callback)
+            qrcode_path = Path(qrcode_info["image_path"]) if qrcode_info.get("image_path") else None
+            qrcode_src = qrcode_info.get("image_data_url") or latest_src
+        elif latest_src and not qrcode_src:
+            qrcode_src = latest_src
 
         expired_box = page.get_by_text("二维码失效", exact=True).locator("..").first
         if await expired_box.count() and await expired_box.is_visible():

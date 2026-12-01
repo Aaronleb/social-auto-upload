@@ -1,21 +1,15 @@
 FROM node:22.21.1 AS builder
 
-WORKDIR /app
+WORKDIR /app/sau_frontend
 
 RUN npm config set registry https://registry.npmmirror.com
 
-COPY sau_frontend .
-
+COPY sau_frontend/package.json sau_frontend/package-lock.json* ./
 RUN npm install
 
-ENV NODE_ENV=production
-ENV PATH=/app/node_modules/.bin:$PATH
-
-#   替换前端中的地址
-RUN sed -i 's#\${baseUrl}##g' /app/src/views/AccountManagement.vue
-RUN sed -i "s#\${import\.meta\.env\.VITE_API_BASE_URL || 'http:\/\/localhost:5409'}##g" /app/src/api/material.js
-RUN sed -i 's#localhost:5409##g' /app/.env.production
-
+COPY sau_frontend .
+# Same-origin API when UI is served by web_api
+ENV VITE_API_BASE_URL=/api
 RUN npm run build
 
 
@@ -24,6 +18,7 @@ FROM python:3.10.19
 WORKDIR /app
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+ENV PYTHONPATH=/app
 
 RUN apt-get update && apt-get install -y --no-install-recommends libnss3 \
     libnspr4 \
@@ -41,23 +36,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends libnss3 \
 
 RUN pip config set global.index-url https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
 
-COPY requirements.txt requirements.txt
+COPY pyproject.toml README.md ./
+COPY sau_cli.py cli_main.py conf.example.py ./
+COPY sau_commands ./sau_commands
+COPY uploader ./uploader
+COPY utils ./utils
+COPY myUtils ./myUtils
+COPY web_api ./web_api
 
-RUN pip install -r requirements.txt
+RUN pip install -e ".[web]" && playwright install chromium-headless-shell
 
-RUN playwright install chromium-headless-shell
+COPY --from=builder /app/sau_frontend/dist /app/sau_frontend/dist
 
-COPY . .
-
-COPY --from=builder /app/dist/index.html /app
-COPY --from=builder /app/dist/assets /app/assets
-COPY --from=builder /app/dist/vite.svg /app/assets
-
-RUN cp conf.example.py conf.py
-
-RUN mkdir -p /app/videoFile
-RUN mkdir -p /app/cookiesFile
+RUN cp conf.example.py conf.py \
+    && mkdir -p /app/cookies /app/media/web_uploads /app/db /app/logs
 
 EXPOSE 5409
 
-CMD ["python", "sau_backend.py"]
+CMD ["python", "-m", "web_api", "--host", "0.0.0.0", "--port", "5409"]

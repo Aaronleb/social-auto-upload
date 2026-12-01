@@ -1,12 +1,39 @@
 """Pre-publish validation helpers."""
 from __future__ import annotations
 
-from pathlib import Path
-
-from sau_commands.arguments import resolve_account_file
 from web_api.platforms import get_platform
 from web_api.services import accounts as account_service
 from web_api.services.media_store import get_media, resolve_media_path
+
+_VIDEO_SUFFIXES = {
+    ".mp4",
+    ".mov",
+    ".avi",
+    ".mkv",
+    ".flv",
+    ".webm",
+    ".m4v",
+    ".mpeg",
+    ".mpg",
+}
+
+
+def _require_image_media(media_id: str, label: str) -> None:
+    media = get_media(media_id)
+    if not media:
+        raise ValueError(f"{label}不存在，请重新选择")
+    if media.get("kind") != "image":
+        raise ValueError(f"{label}需要图片素材")
+    resolve_media_path(media_id)
+
+
+def _media_path_or(media_id: str | None, fallback: str) -> str:
+    if not media_id:
+        return fallback
+    try:
+        return str(resolve_media_path(media_id))
+    except Exception:  # noqa: BLE001
+        return fallback
 
 
 async def validate_publish_payload(payload: dict, *, check_cookie: bool = True) -> None:
@@ -29,6 +56,8 @@ async def validate_publish_payload(payload: dict, *, check_cookie: bool = True) 
         if tid is None:
             raise ValueError("tid is required for bilibili upload-video")
 
+    from sau_commands.arguments import resolve_account_file
+
     account_file = resolve_account_file(platform, account)
     if not account_file.exists():
         raise ValueError(
@@ -47,29 +76,24 @@ async def validate_publish_payload(payload: dict, *, check_cookie: bool = True) 
         media = get_media(payload["file_id"])
         if not media:
             raise ValueError("视频素材不存在，请重新上传")
-        if media.get("kind") not in {"video", "file"}:
-            raise ValueError("upload-video 需要视频类素材")
+        if media.get("kind") != "video":
+            raise ValueError("upload-video 需要视频类素材（请上传 mp4/mov 等）")
         path = resolve_media_path(payload["file_id"])
-        if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp"}:
-            raise ValueError("选中的素材是图片，请选择视频文件")
+        if path.suffix.lower() not in _VIDEO_SUFFIXES:
+            raise ValueError(f"不支持的视频格式：{path.suffix or '(无后缀)'}")
 
-    thumbnail_id = payload.get("thumbnail_id")
-    if thumbnail_id:
-        thumb = get_media(thumbnail_id)
-        if not thumb:
-            raise ValueError("封面素材不存在，请重新选择")
-        if thumb.get("kind") != "image":
-            raise ValueError("封面需要图片素材")
-        resolve_media_path(thumbnail_id)
+    for key, label in (
+        ("thumbnail_id", "封面"),
+        ("thumbnail_landscape_id", "横版封面"),
+        ("thumbnail_portrait_id", "竖版封面"),
+    ):
+        media_id = payload.get(key)
+        if media_id:
+            _require_image_media(media_id, label)
 
     if action == "upload-note":
         for image_id in payload.get("image_ids") or []:
-            media = get_media(image_id)
-            if not media:
-                raise ValueError(f"图片素材不存在：{image_id}")
-            if media.get("kind") != "image":
-                raise ValueError(f"upload-note 需要图片素材，当前为 {media.get('kind')}")
-            resolve_media_path(image_id)
+            _require_image_media(image_id, f"图片素材 {image_id}")
 
 
 def build_cli_hint(payload: dict) -> str:
@@ -81,30 +105,56 @@ def build_cli_hint(payload: dict) -> str:
     tag_str = ",".join(tags) if isinstance(tags, list) else str(tags)
     schedule = payload.get("schedule")
     parts = [f"sau {platform} {action}", f"--account {account}", f'--title "{title}"']
+
+    desc = payload.get("desc") or ""
+    if action == "upload-video" and desc:
+        parts.append(f'--desc "{desc}"')
+
     if tag_str:
         parts.append(f'--tags "{tag_str}"')
     if schedule:
         parts.append(f'--schedule "{schedule}"')
+    if payload.get("headless") is False:
+        parts.append("--headed")
+    if payload.get("debug"):
+        parts.append("--debug")
+
     if action == "upload-video":
-        file_id = payload.get("file_id")
-        path = ""
-        try:
-            path = str(resolve_media_path(file_id)) if file_id else "<video>"
-        except Exception:  # noqa: BLE001
-            path = "<video>"
-        parts.append(f'--file "{path}"')
+        parts.append(f'--file "{_media_path_or(payload.get("file_id"), "<video>")}"')
+        thumb = _media_path_or(payload.get("thumbnail_id"), "")
+        if thumb:
+            parts.append(f'--thumbnail "{thumb}"')
+        landscape = _media_path_or(payload.get("thumbnail_landscape_id"), "")
+        if landscape:
+            parts.append(f'--thumbnail-landscape "{landscape}"')
+        portrait = _media_path_or(payload.get("thumbnail_portrait_id"), "")
+        if portrait:
+            parts.append(f'--thumbnail-portrait "{portrait}"')
         if platform == "bilibili" and payload.get("tid") is not None:
             parts.append(f"--tid {payload['tid']}")
+        if payload.get("declaration"):
+            parts.append(f'--declaration "{payload["declaration"]}"')
+        if payload.get("collection"):
+            parts.append(f'--collection "{payload["collection"]}"')
+        if payload.get("product_link"):
+            parts.append(f'--product-link "{payload["product_link"]}"')
+        if payload.get("product_title"):
+            parts.append(f'--product-title "{payload["product_title"]}"')
+        if payload.get("draft"):
+            parts.append("--draft")
+        if payload.get("short_title"):
+            parts.append(f'--short-title "{payload["short_title"]}"')
+        if payload.get("category"):
+            parts.append(f'--category "{payload["category"]}"')
     else:
         paths: list[str] = []
         for image_id in payload.get("image_ids") or []:
-            try:
-                paths.append(str(resolve_media_path(image_id)))
-            except Exception:  # noqa: BLE001
-                paths.append("<image>")
+            paths.append(_media_path_or(image_id, "<image>"))
         if paths:
             parts.append("--images " + " ".join(f'"{p}"' for p in paths))
         note = payload.get("note") or payload.get("desc") or ""
         if note:
             parts.append(f'--note "{note}"')
+        if payload.get("bgm"):
+            parts.append(f'--bgm "{payload["bgm"]}"')
     return " ".join(parts)

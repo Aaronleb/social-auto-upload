@@ -28,6 +28,8 @@ class PublishJobRequest(BaseModel):
     file_id: str | None = None
     image_ids: list[str] = Field(default_factory=list)
     thumbnail_id: str | None = None
+    thumbnail_landscape_id: str | None = None
+    thumbnail_portrait_id: str | None = None
     schedule: str | None = None
     headless: bool = True
     debug: bool = False
@@ -39,4 +41,6 @@ class PublishJobRequest(BaseModel):
     collection: str | None = None
     declaration: str | None = None
     bgm: str | None = None
+    product_link: str | None = None
+    product_title: str | None = None
     check_cookie: bool = True

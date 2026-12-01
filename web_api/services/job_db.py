@@ -43,7 +43,7 @@ def init_db() -> None:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)"
             )
-            # Recover interrupted runs from previous process
+            # Only mark in-flight runs as failed; queued jobs are re-enqueued by JobStore.start()
             from datetime import datetime, timezone
 
             now = datetime.now(timezone.utc).isoformat()
@@ -53,7 +53,7 @@ def init_db() -> None:
                 SET status = 'failed',
                     error = COALESCE(NULLIF(error, ''), 'interrupted by server restart'),
                     updated_at = ?
-                WHERE status IN ('queued', 'running')
+                WHERE status = 'running'
                 """,
                 (now,),
             )
@@ -99,8 +99,22 @@ def insert_job(job: dict[str, Any]) -> None:
 
 
 def update_job(job_id: str, **fields: Any) -> None:
+    _update_job(job_id, expected_statuses=None, **fields)
+
+
+def update_job_if_status(job_id: str, expected_statuses: set[str] | list[str], **fields: Any) -> bool:
+    """Atomically update only when current status is one of expected_statuses."""
+    return _update_job(job_id, expected_statuses=set(expected_statuses), **fields)
+
+
+def _update_job(
+    job_id: str,
+    *,
+    expected_statuses: set[str] | None,
+    **fields: Any,
+) -> bool:
     if not fields:
-        return
+        return False
     allowed = {"status", "updated_at", "payload", "result", "error"}
     cols: list[str] = []
     values: list[Any] = []
@@ -113,13 +127,25 @@ def update_job(job_id: str, **fields: Any) -> None:
         else:
             values.append(value)
     if not cols:
-        return
-    values.append(job_id)
+        return False
+
     with _LOCK:
         conn = _connect()
         try:
-            conn.execute(f"UPDATE jobs SET {', '.join(cols)} WHERE id = ?", values)
+            if expected_statuses:
+                status_list = list(expected_statuses)
+                placeholders = ",".join("?" for _ in status_list)
+                values.extend(status_list)
+                values.append(job_id)
+                cur = conn.execute(
+                    f"UPDATE jobs SET {', '.join(cols)} WHERE status IN ({placeholders}) AND id = ?",
+                    values,
+                )
+            else:
+                values.append(job_id)
+                cur = conn.execute(f"UPDATE jobs SET {', '.join(cols)} WHERE id = ?", values)
             conn.commit()
+            return cur.rowcount > 0
         finally:
             conn.close()
 
