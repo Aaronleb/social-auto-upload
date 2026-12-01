@@ -1,0 +1,33 @@
+docs/web-admin.md
+  s_c8bf3a2edb28bf::t_911e353919ca5f 59,63-74
+tests/test_xiaohongshu_uploader.py
+  s_c8bf3a2edb28bf::t_33f1f50e2ff54c 12,17-18,28-35,49-55,58-59
+  s_c8bf3a2edb28bf::t_4881df48bb18d6 135-136,138,140,147
+uploader/xiaohongshu_uploader/main.py
+  s_c8bf3a2edb28bf::t_3db167f6d0287b 98-107,109-124,154,156-161,164-169,175-177,189-190,213
+  s_c8bf3a2edb28bf::t_5ac12409c92b92 127-147,149-150,155,162-163,170,178,290
+  s_c8bf3a2edb28bf::t_a55e7d05d4fe9e 125-126
+  s_c8bf3a2edb28bf::t_d93254f6a76c6a 151
+  s_c8bf3a2edb28bf::t_87d6b78084266f 171-174
+  s_c8bf3a2edb28bf::t_0c81f7df51690e 179-181,186-188
+  s_c8bf3a2edb28bf::t_e3fd3c288e0249 191-193,210-212
+  s_c8bf3a2edb28bf::t_d4e393054ec917 214-216
+  s_c8bf3a2edb28bf::t_4793044db3bcf7 287-289
+  s_c8bf3a2edb28bf::t_271d02abe29980 291-292
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f2fa1495892c7ddc3ea0ca244b949ab9574955f3",
+  "prompts": {},
+  "sessions": {
+    "s_c8bf3a2edb28bf": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d47b39f4-311b-48c9-bdf8-5c5edb824b76",
+        "model": "default"
+      },
+      "human_author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
