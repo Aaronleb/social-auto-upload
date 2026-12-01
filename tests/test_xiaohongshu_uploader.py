@@ -9,11 +9,13 @@ import uploader.xiaohongshu_uploader.main as xhs_main
 
 
 class FakeLocator:
-    def __init__(self, name, count=0, src=None, children=None):
+    def __init__(self, name, count=0, src=None, children=None, visible=True, box=None):
         self.name = name
         self._count = count
         self._src = src
         self._children = children or {}
+        self._visible = visible
+        self._box = box
 
     @property
     def first(self):
@@ -23,7 +25,14 @@ class FakeLocator:
         return self._children.get(selector, FakeLocator(selector))
 
     def get_by_text(self, text, exact=False):
-        return self._children.get(f"text:{text}", FakeLocator(text))
+        key = f"text:{text}"
+        if key in self._children:
+            return self._children[key]
+        if not exact:
+            for child_key, child in self._children.items():
+                if child_key.startswith("text:") and text in child_key[len("text:") :]:
+                    return child
+        return FakeLocator(text)
 
     def filter(self, **kwargs):
         return self
@@ -37,9 +46,17 @@ class FakeLocator:
     async def wait_for(self, **kwargs):
         return None
 
-    async def get_attribute(self, name):
+    async def is_visible(self):
+        return self._visible
+
+    async def bounding_box(self):
+        return self._box
+
+    async def get_attribute(self, name, timeout=None):
         if name == "src":
             return self._src
+        if name == "class":
+            return self.name
         return None
 
     async def fill(self, value):
@@ -115,19 +132,19 @@ class XiaohongshuUploaderTests(unittest.TestCase):
 
     def test_find_xhs_qrcode_locator_prefers_scan_sibling_inside_login_box(self):
         qrcode_locator = FakeLocator("qrcode", count=1, src="data:image/png;base64,abc")
-        scan_text_locator = FakeLocator(
-            "scan-text",
+        title_locator = FakeLocator(
+            "scan-title",
             count=1,
+            visible=True,
             children={
-                "xpath=..//following-sibling::div//img": qrcode_locator,
+                "xpath=following-sibling::div//img": qrcode_locator,
             },
         )
         login_box_locator = FakeLocator(
             "login-box",
             count=1,
             children={
-                "div:has-text('扫一扫')": scan_text_locator,
-                "text:APP扫一扫登录": scan_text_locator,
+                "text:APP扫一扫登录": title_locator,
             },
         )
         page = FakeLocator(
@@ -243,7 +260,7 @@ class XiaohongshuUploaderTests(unittest.TestCase):
         self.assertIn(("type", "#话题1", 30), page.keyboard.actions)
         self.assertEqual(
             page.locators['#creator-editor-topic-container .item'].actions,
-            [("wait_for", {"state": "visible", "timeout": 2000}), ("click",)],
+            [("wait_for", {"state": "visible", "timeout": 4000}), ("click",)],
         )
 
     def test_video_fill_meta_can_fill_first_tag_without_desc(self):
@@ -278,6 +295,427 @@ class XiaohongshuUploaderTests(unittest.TestCase):
 
         self.assertEqual(app.title, "显式标题")
         self.assertEqual(app.desc, "图文正文")
+
+
+RISK_CONTROL_URL = (
+    "https://www.xiaohongshu.com/website-login/error?redirectPath="
+    "https://creator.xiaohongshu.com/login&uuid=abc&error_code=300012"
+    "&error_msg=%E5%BD%93%E5%89%8D%E7%BD%91%E7%BB%9C%E5%AD%98%E5%9C%A8%E9%A3%8E%E9%99%A9"
+    "%EF%BC%8C%E8%AF%B7%E5%88%87%E6%8D%A2%E5%8F%AF%E9%9D%A0%E7%BD%91%E7%BB%9C%E5%90%8E%E9%87%8D%E8%AF%95"
+)
+
+
+class FakeQrcodeImage:
+    """最小化的二维码 <img> 替身。"""
+
+    def __init__(self, src="", visible=True):
+        self._src = src
+        self._visible = visible
+        self.src_reads = 0
+
+    async def get_attribute(self, name, timeout=None):
+        if name != "src":
+            return None
+        self.src_reads += 1
+        return self._src
+
+    async def wait_for(self, **kwargs):
+        if not self._visible:
+            raise RuntimeError("not visible")
+        return None
+
+
+class FakeQrcodePage:
+    def __init__(self, url=""):
+        self.url = url
+
+
+class FakeBrowser:
+    def __init__(self, version="145.0.0.0"):
+        self.version = version
+        self.context_kwargs = None
+        self.init_scripts = []
+
+    async def new_context(self, **kwargs):
+        self.context_kwargs = kwargs
+        browser = self
+
+        class FakeContext:
+            async def add_init_script(self, path=None):
+                browser.init_scripts.append(path)
+
+        return FakeContext()
+
+
+class XiaohongshuRiskControlTests(unittest.TestCase):
+    def test_desktop_user_agent_replaces_headless_marker(self):
+        from utils.base_social_media import desktop_chrome_user_agent
+
+        ua = desktop_chrome_user_agent("145.0.0.0")
+        self.assertNotIn("HeadlessChrome", ua)
+        self.assertIn("Chrome/145.0.0.0", ua)
+        self.assertIn("AppleWebKit/537.36", ua)
+
+    def test_headless_context_uses_desktop_user_agent(self):
+        from utils.base_social_media import create_browser_context
+
+        browser = FakeBrowser()
+        asyncio.run(create_browser_context(browser, headless=True))
+
+        self.assertNotIn("HeadlessChrome", browser.context_kwargs["user_agent"])
+        self.assertIn("Chrome/145.0.0.0", browser.context_kwargs["user_agent"])
+        self.assertEqual(browser.context_kwargs["locale"], "zh-CN")
+        self.assertEqual(browser.context_kwargs["timezone_id"], "Asia/Shanghai")
+        self.assertTrue(browser.init_scripts)
+
+    def test_headed_context_keeps_native_user_agent(self):
+        from utils.base_social_media import create_browser_context
+
+        browser = FakeBrowser()
+        asyncio.run(create_browser_context(browser, headless=False))
+
+        self.assertNotIn("user_agent", browser.context_kwargs)
+
+    def test_risk_control_message_decodes_error_page(self):
+        message = xhs_main._xhs_risk_control_message(RISK_CONTROL_URL)
+        self.assertIsNotNone(message)
+        self.assertIn("300012", message)
+        self.assertIn("当前网络存在风险", message)
+
+    def test_risk_control_message_ignores_normal_login_page(self):
+        self.assertIsNone(
+            xhs_main._xhs_risk_control_message("https://creator.xiaohongshu.com/login")
+        )
+
+    def test_wait_qrcode_img_ready_returns_data_url(self):
+        img = FakeQrcodeImage(src="data:image/png;base64,abc")
+        src = asyncio.run(xhs_main._wait_qrcode_img_ready(img, timeout_ms=100))
+        self.assertEqual(src, "data:image/png;base64,abc")
+
+    def test_wait_qrcode_img_ready_fails_fast_on_risk_control_redirect(self):
+        img = FakeQrcodeImage(src="")
+        page = FakeQrcodePage(url=RISK_CONTROL_URL)
+
+        with self.assertRaises(RuntimeError) as ctx:
+            asyncio.run(
+                xhs_main._wait_qrcode_img_ready(img, timeout_ms=30000, page=page)
+            )
+
+        self.assertIn("风控拦截", str(ctx.exception))
+        self.assertIn("300012", str(ctx.exception))
+        # 不能干等 30 秒：错误页要立刻暴露
+        self.assertEqual(img.src_reads, 0)
+
+    def test_wait_qrcode_img_ready_reports_api_failure_on_timeout(self):
+        img = FakeQrcodeImage(src="")
+        failures = ['HTTP 461 {"code":300012,"msg":"当前网络存在风险"}']
+
+        with self.assertRaises(RuntimeError) as ctx:
+            asyncio.run(
+                xhs_main._wait_qrcode_img_ready(
+                    img,
+                    timeout_ms=60,
+                    page=FakeQrcodePage(url="https://creator.xiaohongshu.com/login"),
+                    api_failures=failures,
+                )
+            )
+
+        self.assertIn("二维码未就绪", str(ctx.exception))
+        self.assertIn("300012", str(ctx.exception))
+
+    def test_save_qrcode_passes_risk_control_details(self):
+        img = FakeQrcodeImage(src="")
+        page = FakeLocator(
+            "page",
+            children={
+                "div[class*='login-box']": FakeLocator("login-box", count=1),
+                ".login-box-container": FakeLocator("login-box", count=1),
+            },
+        )
+        page.url = RISK_CONTROL_URL
+        page.wait_for_timeout = AsyncMock(return_value=None)
+
+        async def fake_find(_page, api_failures=None, find_timeout_ms=15000):
+            return img
+
+        with patch.object(xhs_main, "_find_xhs_qrcode_locator", new=fake_find):
+            with self.assertRaises(RuntimeError) as ctx:
+                asyncio.run(
+                    xhs_main._save_xhs_qrcode(
+                        page,
+                        "account.json",
+                        api_failures=['HTTP 461 {"code":300012}'],
+                    )
+                )
+
+        self.assertIn("风控拦截", str(ctx.exception))
+
+
+class _VanishingLocator(FakeLocator):
+    """模拟风控跳转后登录框直接消失。"""
+
+    async def wait_for(self, **kwargs):
+        raise RuntimeError("element is not visible")
+
+    async def count(self):
+        return 0
+
+
+class XiaohongshuRiskControlLocatorTests(unittest.TestCase):
+    @staticmethod
+    def _page(login_container) -> FakeLocator:
+        login_box = FakeLocator(
+            "login-box",
+            count=1,
+            children={
+                "text:APP扫一扫登录": FakeLocator(
+                    "scan-title", count=1, visible=True
+                ),
+            },
+        )
+        page = FakeLocator(
+            "page",
+            children={
+                "div[class*='login-box']": login_box,
+                ".login-box-container": login_container,
+            },
+        )
+        page.wait_for_timeout = AsyncMock(return_value=None)
+        return page
+
+    def test_find_qrcode_locator_surfaces_risk_control_when_login_box_vanishes(self):
+        page = self._page(_VanishingLocator("login-box", count=0))
+        page.url = RISK_CONTROL_URL
+
+        with self.assertRaises(RuntimeError) as ctx:
+            asyncio.run(
+                xhs_main._find_xhs_qrcode_locator(
+                    page,
+                    api_failures=['HTTP 461 {"code":300012}'],
+                )
+            )
+
+        message = str(ctx.exception)
+        self.assertIn("风控拦截", message)
+        self.assertIn("300012", message)
+
+    def test_find_qrcode_locator_reports_missing_image_without_risk_control(self):
+        page = self._page(FakeLocator("login-box", count=1))
+        page.url = "https://creator.xiaohongshu.com/login"
+
+        with self.assertRaises(RuntimeError) as ctx:
+            asyncio.run(xhs_main._find_xhs_qrcode_locator(page, find_timeout_ms=50))
+
+        self.assertIn("未在扫一扫登录区域找到小红书二维码图片", str(ctx.exception))
+
+
+NAV_ERROR = (
+    "Locator.count: Execution context was destroyed, "
+    "most likely because of a navigation."
+)
+
+
+class _NavigatingLocator(FakeLocator):
+    """模拟页面重载时 locator 调用被打断（自身即所有子查询结果）。"""
+
+    def get_by_text(self, text, exact=False):
+        return self
+
+    def locator(self, selector):
+        return self
+
+    async def count(self):
+        raise RuntimeError(NAV_ERROR)
+
+
+class _BrokenLocator(FakeLocator):
+    def get_by_text(self, text, exact=False):
+        return self
+
+    def locator(self, selector):
+        return self
+
+    async def count(self):
+        raise ValueError("boom")
+
+
+class _FlakyTitle(FakeLocator):
+    """前 N 次调用抛导航错误，之后正常返回。"""
+
+    def __init__(self, page, failures):
+        super().__init__("scan-title", count=1, visible=True)
+        self.page = page
+        self.failures = failures
+
+    async def count(self):
+        if self.failures:
+            self.failures -= 1
+            raise RuntimeError(NAV_ERROR)
+        return 1
+
+
+class _SwitchIcon:
+    def __init__(self, page):
+        self.page = page
+
+    @property
+    def first(self):
+        return self
+
+    async def count(self):
+        return 1
+
+    async def click(self):
+        if self.page.click_failures:
+            self.page.click_failures -= 1
+            raise RuntimeError(
+                "Locator.click: Execution context was destroyed, "
+                "most likely because of a navigation."
+            )
+        self.page.clicks += 1
+        self.page.panel_visible = True
+
+
+class _PanelTitle:
+    def __init__(self, page):
+        self.page = page
+
+    @property
+    def first(self):
+        return self
+
+    async def count(self):
+        return 1 if self.page.panel_visible else 0
+
+    async def is_visible(self):
+        return self.page.panel_visible
+
+
+class _PanelLoginBox:
+    def __init__(self, page):
+        self.page = page
+
+    @property
+    def first(self):
+        return self
+
+    async def count(self):
+        return 1
+
+    def get_by_text(self, text, exact=False):
+        return _PanelTitle(self.page)
+
+    def locator(self, selector):
+        return _SwitchIcon(self.page)
+
+
+class _PanelPage:
+    url = "https://creator.xiaohongshu.com/login"
+
+    def __init__(self, click_failures=0):
+        self.panel_visible = False
+        self.click_failures = click_failures
+        self.clicks = 0
+
+    def locator(self, selector):
+        return _PanelLoginBox(self)
+
+
+class XiaohongshuNavigationResilienceTests(unittest.TestCase):
+    def test_qrcode_panel_visible_swallows_navigation_error(self):
+        visible = asyncio.run(xhs_main._qrcode_panel_visible(_NavigatingLocator("box")))
+        self.assertFalse(visible)
+
+    def test_locate_qrcode_img_returns_none_while_navigating(self):
+        self.assertIsNone(
+            asyncio.run(xhs_main._locate_qrcode_img(_NavigatingLocator("box")))
+        )
+
+    def test_locate_qrcode_img_reraises_unexpected_error(self):
+        with self.assertRaises(ValueError):
+            asyncio.run(xhs_main._locate_qrcode_img(_BrokenLocator("box")))
+
+    def test_open_qrcode_panel_retries_after_navigation_error(self):
+        page = _PanelPage(click_failures=1)
+
+        asyncio.run(xhs_main._open_xhs_qrcode_panel(page, timeout_ms=3000))
+
+        self.assertTrue(page.panel_visible)
+        self.assertEqual(page.clicks, 1)
+
+    def test_find_qrcode_locator_retries_after_navigation_error(self):
+        qrcode_img = FakeLocator("qrcode", count=1, src="data:image/png;base64,abc")
+        title = _FlakyTitle(None, failures=1)
+        title._children = {"xpath=following-sibling::div//img": qrcode_img}
+        login_box = FakeLocator(
+            "login-box",
+            count=1,
+            children={"text:APP扫一扫登录": title},
+        )
+        page = FakeLocator(
+            "page",
+            children={
+                "div[class*='login-box']": login_box,
+                ".login-box-container": login_box,
+            },
+        )
+        page.url = "https://creator.xiaohongshu.com/login"
+
+        locator = asyncio.run(
+            xhs_main._find_xhs_qrcode_locator(page, find_timeout_ms=3000)
+        )
+
+        self.assertIs(locator, qrcode_img)
+
+    def test_probe_login_page_returns_none_while_navigating(self):
+        page = FakeLocator(
+            "page",
+            children={"div[class*='login-box']": _NavigatingLocator("login-box")},
+        )
+        page.url = "https://creator.xiaohongshu.com/publish/publish"
+
+        self.assertIsNone(asyncio.run(xhs_main._probe_xhs_login_page(page)))
+
+    def test_probe_login_page_reraises_unexpected_error(self):
+        page = FakeLocator(
+            "page",
+            children={"div[class*='login-box']": _BrokenLocator("login-box")},
+        )
+        page.url = "https://creator.xiaohongshu.com/publish/publish"
+
+        with self.assertRaises(ValueError):
+            asyncio.run(xhs_main._probe_xhs_login_page(page))
+
+    def test_login_not_marked_completed_while_page_navigates(self):
+        page = FakeLocator(
+            "page",
+            children={"div[class*='login-box']": _NavigatingLocator("login-box")},
+        )
+        page.url = "https://creator.xiaohongshu.com/publish/publish"
+
+        self.assertFalse(asyncio.run(xhs_main._is_xhs_login_completed(page)))
+
+    def test_login_completed_when_login_box_gone(self):
+        page = FakeLocator(
+            "page",
+            children={"div[class*='login-box']": FakeLocator("login-box", count=0)},
+        )
+        page.url = "https://creator.xiaohongshu.com/publish/publish"
+
+        self.assertTrue(asyncio.run(xhs_main._is_xhs_login_completed(page)))
+
+    def test_login_detected_when_login_box_visible(self):
+        page = FakeLocator(
+            "page",
+            children={
+                "div[class*='login-box']": FakeLocator(
+                    "login-box", count=1, visible=True
+                )
+            },
+        )
+        page.url = "https://creator.xiaohongshu.com/publish/publish"
+
+        self.assertFalse(asyncio.run(xhs_main._is_xhs_login_completed(page)))
 
 
 if __name__ == "__main__":

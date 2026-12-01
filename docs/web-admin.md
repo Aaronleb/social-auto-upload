@@ -56,6 +56,19 @@ npm run dev
 - `DELETE /api/media/{id}`
 - `POST /api/jobs/publish`（入队前校验 cookie / 素材；失败不入队）
 - `GET /api/jobs` / `GET /api/jobs/{id}`（SQLite 持久化，含 `cli_hint`）
+- `POST /api/jobs/{id}/cancel` / `POST /api/jobs/{id}/retry`
 - `GET /api/settings`
 
 登录二维码通过 SSE 事件 `qrcode` 推送 `image_data_url`；客户端断开或超时时会取消 Playwright 登录任务。
+
+小红书扫码登录失败排查：错误里出现 `小红书风控拦截了扫码登录（300012 当前网络存在风险…）` 时，说明
+`/api/sns/web/v1/login/qrcode/create` 被小红书风控拒绝（HTTP 461），二维码 `<img>` 拿不到 `src`。
+无头模式已统一改写 UA（去掉 `HeadlessChrome`），若仍被拦截，先确认不是代理/VPN/机房出口，再关闭页面上的「无头模式」
+用可见浏览器登录一次。
+
+登录页会自己 reload，导航会打断正在执行的 locator 调用（`Execution context was destroyed`）。
+切换扫码面板、等待二维码、cookie 校验、轮询扫码结果都按瞬时错误自动重试，这类报错不需要手动处理。
+
+任务：`queued` 在 API 重启后会自动恢复执行；`running` 中断标为失败。发布页支持无头/Debug、抖音商品链接与横竖封面、视频号双封面。
+
+Docker：`Dockerfile` 构建前端并以 `python -m web_api --host 0.0.0.0` 同进程提供 `/` + `/api`（需已有 `sau_frontend/dist` 或镜像内构建）。

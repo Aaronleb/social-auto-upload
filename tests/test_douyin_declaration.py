@@ -66,13 +66,16 @@ class DouyinDeclarationTests(unittest.TestCase):
         video.apply_self_declaration = AsyncMock(side_effect=RuntimeError("抖音自主声明设置失败"))
 
         locator = MagicMock()
+        locator.first = locator
         locator.set_input_files = AsyncMock()
+        locator.wait_for = AsyncMock()
         locator.count = AsyncMock(return_value=1)
         page = MagicMock()
         page.goto = AsyncMock()
         page.wait_for_url = AsyncMock()
         page.wait_for_selector = AsyncMock()
         page.locator.return_value = locator
+        page.wait_for_timeout = AsyncMock()
 
         context = MagicMock()
         context.new_page = AsyncMock(return_value=page)
@@ -84,7 +87,9 @@ class DouyinDeclarationTests(unittest.TestCase):
         playwright.chromium.launch = AsyncMock(return_value=browser)
 
         with (
-            patch.object(douyin_main, "set_init_script", AsyncMock(return_value=context)),
+            patch.object(
+                douyin_main, "create_browser_context", AsyncMock(return_value=context)
+            ),
             patch.object(douyin_main.asyncio, "sleep", AsyncMock()),
             self.assertRaisesRegex(RuntimeError, "自主声明"),
         ):

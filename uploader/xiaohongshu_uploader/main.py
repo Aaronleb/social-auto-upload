@@ -6,6 +6,7 @@ import inspect
 import os
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from patchright.async_api import Page
 from patchright.async_api import Playwright
@@ -13,7 +14,7 @@ from patchright.async_api import async_playwright
 
 from conf import DEBUG_MODE, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
 from uploader.base_video import BaseVideoUploader
-from utils.base_social_media import set_init_script
+from utils.base_social_media import create_browser_context
 from utils.login_qrcode import build_login_qrcode_path
 from utils.login_qrcode import decode_qrcode_from_path
 from utils.login_qrcode import print_terminal_qrcode
@@ -26,6 +27,9 @@ XHS_CREATOR_BASE_URL_ENV = "SAU_XHS_CREATOR_BASE_URL"
 XHS_PUBLISH_SUCCESS_URL_PATTERN = "**/publish/success?**"
 XHS_LOGIN_BOX_SELECTOR = "div[class*='login-box']"
 XHS_LOGIN_SWITCH_SELECTOR = "img.css-wemwzq"
+# 风控拦截后小红书会把页面重定向到这个错误页，并带上 error_code/error_msg。
+XHS_LOGIN_ERROR_URL_MARKER = "website-login/error"
+XHS_LOGIN_QRCODE_API_MARKER = "/api/sns/web/v1/login/qrcode/create"
 XIAOHONGSHU_PUBLISH_STRATEGY_IMMEDIATE = "immediate"
 XIAOHONGSHU_PUBLISH_STRATEGY_SCHEDULED = "scheduled"
 
@@ -91,38 +95,186 @@ def _build_login_result(
     }
 
 
-async def _open_xhs_qrcode_panel(page: Page) -> None:
-    login_box = page.locator(XHS_LOGIN_BOX_SELECTOR).first
-    await login_box.wait_for(state="visible", timeout=30000)
+# 小红书登录页会自行 reload、扫码后也会跳转，导航会打断正在执行的 locator 调用，
+# 抛出 "Execution context was destroyed" 这类错误。它们是瞬时状态，只能重试，
+# 不能当成登录失败直接上抛。
+XHS_TRANSIENT_NAV_ERRORS = (
+    "Execution context was destroyed",
+    "Execution context is not available",
+    "Cannot find context with specified id",
+    "Frame was detached",
+    "Navigation interrupted by another one",
+)
 
-    scan_text = login_box.locator("div:has-text('扫一扫')").first
-    if await scan_text.count():
+
+def _is_transient_navigation_error(exc: BaseException) -> bool:
+    message = str(exc)
+    return any(marker in message for marker in XHS_TRANSIENT_NAV_ERRORS)
+
+
+async def _qrcode_panel_visible(login_box) -> bool:
+    try:
+        title = login_box.get_by_text("APP扫一扫登录", exact=True)
+        if await title.count() and await title.first.is_visible():
+            return True
+        # Fallback for slight copy changes
+        scan = login_box.get_by_text("扫一扫登录", exact=False)
+        return bool(await scan.count() and await scan.first.is_visible())
+    except Exception as exc:  # noqa: BLE001
+        if _is_transient_navigation_error(exc):
+            return False
+        raise
+
+
+def _xhs_risk_control_message(page_url: str) -> str | None:
+    """把小红书风控错误页翻译成可操作的中文提示；不是错误页时返回 None。"""
+    parsed = urlparse(page_url or "")
+    if XHS_LOGIN_ERROR_URL_MARKER not in parsed.path:
+        return None
+    params = parse_qs(parsed.query)
+    code = (params.get("error_code") or [""])[0]
+    reason = (params.get("error_msg") or [""])[0]
+    detail = " ".join(part for part in (code, reason) if part) or "未知原因"
+    return (
+        f"小红书风控拦截了扫码登录（{detail}）。"
+        "请确认本机走的是普通家用/办公网络（不要挂代理、VPN 或机房出口），"
+        "等几分钟后重试；也可以在添加账号时关掉「无头模式」，用可见浏览器登录一次。"
+    )
+
+
+def _raise_if_xhs_risk_control(page_url: str, api_failures: list[str] | None = None) -> None:
+    message = _xhs_risk_control_message(page_url)
+    if not message:
         return
-
-    switch_img = login_box.locator(XHS_LOGIN_SWITCH_SELECTOR).first
-    await switch_img.wait_for(state="visible", timeout=10000)
-    await switch_img.click()
-    await login_box.locator("div:has-text('扫一扫')").first.wait_for(state="visible", timeout=10000)
+    if api_failures:
+        message = f"{message} 二维码接口返回：{'；'.join(api_failures[-2:])}"
+    raise RuntimeError(message)
 
 
-async def _find_xhs_qrcode_locator(page: Page):
+async def _open_xhs_qrcode_panel(page: Page, timeout_ms: int = 45000) -> None:
+    """切到 APP 扫码登录面板。
+
+    登录页自行 reload 会让 locator 调用抛导航错误，这里按轮询重试处理：
+    页面重载过说明面板回到短信登录态，需要重新点一次切换图标。
+    """
+    deadline = asyncio.get_running_loop().time() + timeout_ms / 1000
+    switch_clicked = False
+    while True:
+        _raise_if_xhs_risk_control(getattr(page, "url", ""))
+        login_box = page.locator(XHS_LOGIN_BOX_SELECTOR).first
+        try:
+            if await login_box.count() and await _qrcode_panel_visible(login_box):
+                return
+            if not switch_clicked:
+                switch_img = login_box.locator(XHS_LOGIN_SWITCH_SELECTOR).first
+                if await switch_img.count():
+                    await switch_img.click()
+                    switch_clicked = True
+        except Exception as exc:  # noqa: BLE001
+            if not _is_transient_navigation_error(exc):
+                _raise_if_xhs_risk_control(getattr(page, "url", ""))
+                raise
+            switch_clicked = False
+        if asyncio.get_running_loop().time() >= deadline:
+            break
+        await asyncio.sleep(0.25)
+
+    _raise_if_xhs_risk_control(getattr(page, "url", ""))
+    raise RuntimeError("切换到小红书 APP 扫码登录面板失败")
+
+
+async def _wait_qrcode_img_ready(
+    img,
+    timeout_ms: int = 30000,
+    page: Page | None = None,
+    api_failures: list[str] | None = None,
+):
+    """QR <img> often mounts hidden with empty src before the data URL arrives.
+
+    风控拦截时这个 src 永远不会出现，所以循环里同步检查错误页和二维码接口结果，
+    避免只报一句“二维码未就绪”把真实原因盖掉。
+    """
+    deadline = asyncio.get_running_loop().time() + timeout_ms / 1000
+    last_src = ""
+    while asyncio.get_running_loop().time() < deadline:
+        if page is not None:
+            _raise_if_xhs_risk_control(getattr(page, "url", ""), api_failures)
+        try:
+            last_src = (await img.get_attribute("src", timeout=1000)) or ""
+        except Exception:  # noqa: BLE001
+            last_src = ""
+        if last_src.startswith("data:image/") or last_src.startswith("http"):
+            try:
+                await img.wait_for(state="visible", timeout=2000)
+            except Exception:  # noqa: BLE001
+                # Some builds keep opacity tricks; screenshot/src still usable.
+                pass
+            return last_src
+        await asyncio.sleep(0.25)
+    hint = f" 二维码接口返回：{'；'.join(api_failures[-2:])}" if api_failures else ""
+    raise RuntimeError(
+        f"小红书登录二维码未就绪（src 仍为空或不可见）: {last_src[:80]!r}{hint}"
+    )
+
+
+async def _locate_qrcode_img(login_box):
+    """在登录框里找二维码 <img>；还没挂载出来或页面正在导航时返回 None。"""
+    try:
+        # Prefer exact title → following sibling container → img (current creator UI).
+        title = login_box.get_by_text("APP扫一扫登录", exact=True).first
+        if await title.count():
+            sibling_img = title.locator("xpath=following-sibling::div//img").first
+            if await sibling_img.count():
+                return sibling_img
+
+        # Fallback: any non-switch img under login box that eventually gets a data URL.
+        imgs = login_box.locator("img:not(.css-wemwzq)")
+        count = await imgs.count()
+        for index in range(count):
+            img = imgs.nth(index)
+            class_name = (await img.get_attribute("class")) or ""
+            if "wemwzq" in class_name:
+                continue
+            return img
+    except Exception as exc:  # noqa: BLE001
+        if _is_transient_navigation_error(exc):
+            return None
+        raise
+    return None
+
+
+async def _find_xhs_qrcode_locator(
+    page: Page,
+    api_failures: list[str] | None = None,
+    find_timeout_ms: int = 20000,
+):
     await _open_xhs_qrcode_panel(page)
+    login_box = page.locator(".login-box-container").first
 
-    qrcode_img = page.locator('.login-box-container').get_by_text("APP扫一扫登录").filter(visible=True).locator("xpath=..//following-sibling::div//img").nth(0)
+    # 二维码 <img> 可能比面板标题晚一步挂载；页面重载时旧 locator 也会失效。
+    # 统一轮询重试，期间同步盯着风控错误页，避免把风控失败误报成“找不到图片”。
+    deadline = asyncio.get_running_loop().time() + find_timeout_ms / 1000
+    while True:
+        _raise_if_xhs_risk_control(getattr(page, "url", ""), api_failures)
+        locator = await _locate_qrcode_img(login_box)
+        if locator is not None:
+            return locator
+        if asyncio.get_running_loop().time() >= deadline:
+            break
+        await asyncio.sleep(0.25)
 
-    if await qrcode_img.count():
-        return qrcode_img
-
+    _raise_if_xhs_risk_control(getattr(page, "url", ""), api_failures)
     raise RuntimeError("未在扫一扫登录区域找到小红书二维码图片")
 
 
-async def _extract_xhs_qrcode_src(page: Page) -> str:
-    qrcode_img = await _find_xhs_qrcode_locator(page)
-    await qrcode_img.wait_for(state="visible", timeout=30000)
-    qrcode_src = await qrcode_img.get_attribute("src")
-    if not qrcode_src:
-        raise RuntimeError("未获取到小红书登录二维码地址")
-    return qrcode_src
+async def _extract_xhs_qrcode_src(
+    page: Page,
+    qrcode_img=None,
+    api_failures: list[str] | None = None,
+) -> str:
+    if qrcode_img is None:
+        qrcode_img = await _find_xhs_qrcode_locator(page, api_failures=api_failures)
+    return await _wait_qrcode_img_ready(qrcode_img, page=page, api_failures=api_failures)
 
 
 async def _save_xhs_qrcode(
@@ -130,10 +282,15 @@ async def _save_xhs_qrcode(
     account_file: str,
     previous_qrcode_path: Path | None = None,
     qrcode_callback=None,
+    api_failures: list[str] | None = None,
 ) -> dict:
-    qrcode_src = await _extract_xhs_qrcode_src(page)
+    qrcode_img = await _find_xhs_qrcode_locator(page, api_failures=api_failures)
+    qrcode_src = await _extract_xhs_qrcode_src(
+        page,
+        qrcode_img=qrcode_img,
+        api_failures=api_failures,
+    )
     qrcode_path = build_login_qrcode_path(account_file, suffix="xhs_login_qrcode")
-    qrcode_img = await _find_xhs_qrcode_locator(page)
 
     if qrcode_src.startswith("data:image/"):
         save_data_url_image(qrcode_src, qrcode_path)
@@ -160,18 +317,36 @@ async def _save_xhs_qrcode(
     return qrcode_info
 
 
-async def _is_xhs_login_completed(page: Page) -> bool:
-    if page.url.startswith(_build_xhs_creator_url("/login")):
-        return False
+async def _probe_xhs_login_page(page) -> bool | None:
+    """判断当前页面是否仍停在登录态。
 
-    login_box = page.locator(XHS_LOGIN_BOX_SELECTOR).first
-    if not await login_box.count():
-        return True
-
+    True=登录页/登录框可见（cookie 无效），False=已登录，None=页面正在导航（结果不可信）。
+    """
     try:
-        return not await login_box.is_visible()
-    except Exception:
-        return True
+        if (getattr(page, "url", "") or "").startswith(_build_xhs_creator_url("/login")):
+            return True
+
+        login_box = page.locator(XHS_LOGIN_BOX_SELECTOR).first
+        if not await login_box.count():
+            return False
+        try:
+            return await login_box.is_visible()
+        except Exception as exc:  # noqa: BLE001
+            if _is_transient_navigation_error(exc):
+                return None
+            return False
+    except Exception as exc:  # noqa: BLE001
+        if _is_transient_navigation_error(exc):
+            return None
+        raise
+
+
+async def _is_xhs_login_completed(page: Page) -> bool:
+    state = await _probe_xhs_login_page(page)
+    if state is None:
+        # 页面正在跳转，这一轮结论不可信，交给外层继续轮询。
+        return False
+    return not state
 
 
 async def cookie_auth(account_file):
@@ -184,28 +359,40 @@ async def cookie_auth(account_file):
         else:
             browser = await playwright.chromium.launch(headless=True, channel="chromium")
         try:
-            context = await browser.new_context(storage_state=account_file)
-            context = await set_init_script(context)
-            page = await context.new_page()
-            await page.goto(
-                _build_xhs_creator_url(
-                    "/publish/publish?from=homepage&target=video"
-                )
+            context = await create_browser_context(
+                browser,
+                headless=True,
+                storage_state=account_file,
             )
-            await page.wait_for_timeout(3000)
+            page = await context.new_page()
+            publish_url = _build_xhs_creator_url(
+                "/publish/publish?from=homepage&target=video"
+            )
 
-            if page.url.startswith(_build_xhs_creator_url("/login")):
-                xiaohongshu_logger.info(_msg("🥹", "cookie 已失效，得重新登录一下"))
+            # 发布页会先跳一次登录判断，导航会打断执行上下文；
+            # 拿到明确结论前最多重试 3 次，避免把“正在跳转”误判成 cookie 失效。
+            login_state: bool | None = None
+            for attempt in range(3):
+                try:
+                    await page.goto(publish_url)
+                except Exception as exc:  # noqa: BLE001
+                    if not _is_transient_navigation_error(exc):
+                        raise
+                    login_state = None
+                    continue
+                await page.wait_for_timeout(3000)
+                login_state = await _probe_xhs_login_page(page)
+                if login_state is not None:
+                    break
+                await page.wait_for_timeout(1000)
+
+            if login_state is None:
+                xiaohongshu_logger.warning(_msg("😵", "cookie 校验时页面一直在跳转，先按失效处理"))
                 return False
 
-            login_box = page.locator(XHS_LOGIN_BOX_SELECTOR).first
-            if await login_box.count():
-                try:
-                    if await login_box.is_visible():
-                        xiaohongshu_logger.info(_msg("🥹", "页面仍然停留在登录二维码页，按 cookie 失效处理"))
-                        return False
-                except Exception:
-                    return False
+            if login_state:
+                xiaohongshu_logger.info(_msg("🥹", "cookie 已失效，得重新登录一下"))
+                return False
 
             xiaohongshu_logger.success(_msg("🥳", "cookie 有效"))
             return True
@@ -254,15 +441,35 @@ async def xiaohongshu_cookie_gen(
 
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=headless, channel="chromium")
-        context = await browser.new_context()
-        context = await set_init_script(context)
+        context = await create_browser_context(browser, headless=headless)
         qrcode_path = None
         qrcode_info = None
+        # 记录登录二维码接口的失败响应，风控拦截时能给出真实原因。
+        api_failures: list[str] = []
         result = _build_login_result(False, "failed", "小红书登录失败", account_file)
         try:
             page = await context.new_page()
+
+            async def _watch_qrcode_api(response) -> None:
+                if XHS_LOGIN_QRCODE_API_MARKER not in response.url:
+                    return
+                if response.status < 400:
+                    return
+                body = ""
+                try:
+                    body = (await response.text())[:160]
+                except Exception:  # noqa: BLE001
+                    body = ""
+                api_failures.append(f"HTTP {response.status} {body}".strip())
+
+            page.on("response", _watch_qrcode_api)
             await page.goto(_build_xhs_creator_url("/login"))
-            qrcode_info = await _save_xhs_qrcode(page, account_file, qrcode_callback=qrcode_callback)
+            qrcode_info = await _save_xhs_qrcode(
+                page,
+                account_file,
+                qrcode_callback=qrcode_callback,
+                api_failures=api_failures,
+            )
             qrcode_path = Path(qrcode_info["image_path"])
             xiaohongshu_logger.info(_msg("🧍", "请扫码，小人正在耐心等待登录完成"))
 
@@ -472,9 +679,15 @@ class XiaoHongShuBaseUploader(BaseVideoUploader):
         流程（对应 codegen 录制）：
           点「添加内容类型声明」→ 点包含「来源转载」的 div
           → 填 placeholder「请输入媒体名称」→ 点 button「确认」。
+
+        没有 repost_source 时直接跳过：原创笔记不该挂「来源转载」，
+        而且空来源的声明会被小红书拒绝或留下半截状态。
         容错：任一步失败记 warning 跳过、继续发布，不中断。
         """
-        source = getattr(self, "repost_source", "") or ""
+        source = (getattr(self, "repost_source", "") or "").strip()
+        if not source:
+            xiaohongshu_logger.debug(_msg("🧾", "未配置转载来源，跳过「来源转载」声明"))
+            return
         try:
             # 1. 点「添加内容类型声明」
             trigger = page.get_by_text("添加内容类型声明", exact=False).first
@@ -703,11 +916,12 @@ class XiaoHongShuVideo(XiaoHongShuBaseUploader):
         await self.validate_upload_args()
         xiaohongshu_logger.info(_msg("🥳", "上传前检查通过"))
         browser = await playwright.chromium.launch(headless=self.headless, channel="chromium")
-        context = await browser.new_context(
+        context = await create_browser_context(
+            browser,
+            headless=self.headless,
             permissions=["geolocation"],
             storage_state=self.account_file,
         )
-        context = await set_init_script(context)
 
         try:
             page = await context.new_page()
@@ -826,11 +1040,12 @@ class XiaoHongShuNote(XiaoHongShuBaseUploader):
         await self.validate_upload_args()
         xiaohongshu_logger.info(_msg("🥳", "图文上传前检查通过"))
         browser = await playwright.chromium.launch(headless=self.headless, channel="chromium")
-        context = await browser.new_context(
+        context = await create_browser_context(
+            browser,
+            headless=self.headless,
             permissions=["geolocation"],
             storage_state=self.account_file,
         )
-        context = await set_init_script(context)
 
         try:
             page = await context.new_page()
