@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1>发布中心</h1>
-        <p class="desc">提交前会校验账号 cookie 与素材类型；成功后跳转任务详情</p>
+        <p class="desc">同一内容可多选账号批量入队；提交前校验 cookie 与素材</p>
       </div>
       <el-button @click="$router.push('/jobs')">查看任务队列</el-button>
     </div>
@@ -42,10 +42,19 @@
               </div>
             </el-form-item>
 
-            <el-form-item label="账号">
-              <el-select v-model="form.account" filterable style="width: 100%" placeholder="选择已登录账号">
+            <el-form-item label="账号" required>
+              <el-select
+                v-model="form.accounts"
+                multiple
+                filterable
+                collapse-tags
+                collapse-tags-tooltip
+                style="width: 100%"
+                placeholder="可多选，同内容批量发布"
+              >
                 <el-option v-for="a in platformAccounts" :key="a.account" :label="a.account" :value="a.account" />
               </el-select>
+              <div class="field-hint">已选 {{ form.accounts.length }} 个账号，将各入队 1 个任务</div>
             </el-form-item>
 
             <el-form-item label="类型">
@@ -220,7 +229,7 @@ let pollTimer = null
 
 const form = reactive({
   platform: 'douyin',
-  account: '',
+  accounts: [],
   action: 'upload-video',
   title: '',
   desc: '',
@@ -253,7 +262,7 @@ const hasExtra = (name) => (currentPlatform.value?.extra_fields || []).includes(
 
 const selectPlatform = (id) => {
   form.platform = id
-  form.account = ''
+  form.accounts = []
   if (currentPlatform.value && !currentPlatform.value.supports_note && form.action === 'upload-note') {
     form.action = 'upload-video'
   }
@@ -274,7 +283,7 @@ watch(
 )
 
 const resetForm = () => {
-  form.account = ''
+  form.accounts = []
   form.action = 'upload-video'
   form.title = ''
   form.desc = ''
@@ -300,6 +309,9 @@ const resetForm = () => {
 
 const applyQuery = () => {
   const q = route.query
+  if (q.platform && platforms.value.find((p) => p.id === q.platform)) {
+    form.platform = String(q.platform)
+  }
   if (q.action === 'upload-note' || q.action === 'upload-video') form.action = q.action
   if (q.file_id) {
     form.action = 'upload-video'
@@ -308,6 +320,9 @@ const applyQuery = () => {
   if (q.image_id) {
     form.action = 'upload-note'
     form.image_ids = [String(q.image_id)]
+  }
+  if (q.account) {
+    form.accounts = [String(q.account)]
   }
 }
 
@@ -335,8 +350,8 @@ const goJob = (row) => {
 }
 
 const submit = async () => {
-  if (!form.account || !form.title) {
-    ElMessage.warning('请填写账号和标题')
+  if (!form.accounts.length || !form.title) {
+    ElMessage.warning('请选择账号并填写标题')
     return
   }
   if (!platformAccounts.value.length) {
@@ -361,7 +376,8 @@ const submit = async () => {
     const res = await jobsApi.publish({
       platform: form.platform,
       action: form.action,
-      account: form.account,
+      accounts: form.accounts,
+      account: form.accounts[0],
       title: form.title,
       desc: form.desc,
       note: form.desc,
@@ -391,8 +407,14 @@ const submit = async () => {
       debug: form.debug,
       check_cookie: true
     })
-    ElMessage.success('已加入发布队列')
-    const jobId = res.data?.id
+    const queued = res.data?.queued_count || res.data?.jobs?.length || 1
+    const failed = res.data?.error_count || 0
+    if (failed) {
+      ElMessage.warning(`已入队 ${queued} 个任务，${failed} 个账号校验失败`)
+    } else {
+      ElMessage.success(`已入队 ${queued} 个发布任务`)
+    }
+    const jobId = res.data?.id || res.data?.jobs?.[0]?.id
     if (jobId) {
       router.push({ path: '/jobs', query: { id: jobId } })
     } else {
@@ -434,9 +456,12 @@ onUnmounted(() => {
 }
 .platform-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
+}
+@media (max-width: 900px) {
+  .platform-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .platform-card {
   text-align: left;

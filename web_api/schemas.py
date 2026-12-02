@@ -20,7 +20,9 @@ class AccountCheckRequest(BaseModel):
 class PublishJobRequest(BaseModel):
     platform: str
     action: Literal["upload-video", "upload-note"] = "upload-video"
-    account: str
+    account: str = ""
+    # When set, enqueue one job per account (same content fan-out).
+    accounts: list[str] = Field(default_factory=list)
     title: str
     desc: str = ""
     note: str = ""

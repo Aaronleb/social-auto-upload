@@ -6,7 +6,8 @@
 cookies/{platform}_{account}.json
 ```
 
-已接入平台：抖音、快手、小红书、视频号、B 站（B 站登录需本机 CLI）。历史 Flask `sau_backend.py` 不再作为入口。
+已接入平台：抖音、快手、小红书、视频号、B 站、微博、百家号、支付宝生活号、虎扑。
+B 站登录需本机 CLI；其余支持网页扫码。发布中心可多选账号批量入队。历史 Flask `sau_backend.py` 不再作为入口。
 
 前端目录：`sau_frontend/`（Vue 3 + Element Plus，**Vben 风格布局**：侧栏 / 顶栏 / 页签 / 工作台）。官方完整 `vue-vben-admin` 单体仓库过重且脚手架易失败，因此采用同等信息架构与交互，而不是整仓嵌入。
 

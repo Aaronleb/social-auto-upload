@@ -4,7 +4,9 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
+from sau_commands.alipay import AlipayVideoUploadRequest, upload_alipay_video
 from sau_commands.arguments import SCHEDULE_FORMAT, parse_schedule
+from sau_commands.baijiahao import BaijiahaoVideoUploadRequest, upload_baijiahao_video
 from sau_commands.bilibili import BilibiliVideoUploadRequest, upload_bilibili_video
 from sau_commands.douyin import (
     DOUYIN_PUBLISH_STRATEGY_IMMEDIATE,
@@ -14,6 +16,7 @@ from sau_commands.douyin import (
     upload_note as douyin_upload_note,
     upload_video as douyin_upload_video,
 )
+from sau_commands.hupu import HupuVideoUploadRequest, upload_hupu_video
 from sau_commands.kuaishou import (
     KUAISHOU_PUBLISH_STRATEGY_IMMEDIATE,
     KUAISHOU_PUBLISH_STRATEGY_SCHEDULED,
@@ -28,6 +31,7 @@ from sau_commands.tencent import (
     TencentVideoUploadRequest,
     upload_tencent_video,
 )
+from sau_commands.weibo import WeiboVideoUploadRequest, upload_weibo_video
 from sau_commands.xiaohongshu import (
     XIAOHONGSHU_PUBLISH_STRATEGY_IMMEDIATE,
     XIAOHONGSHU_PUBLISH_STRATEGY_SCHEDULED,
@@ -254,6 +258,61 @@ async def _upload_video(
             thumbnail_file=thumbnail,
         )
         return await upload_bilibili_video(request)
+
+    if platform == "weibo":
+        request = WeiboVideoUploadRequest(
+            account_name=account,
+            video_file=video_file,
+            title=title,
+            description=description,
+            tags=tags,
+            thumbnail_file=thumbnail,
+            collection_name=collection,
+            headless=headless,
+            debug=debug,
+        )
+        return await upload_weibo_video(request)
+
+    if platform == "baijiahao":
+        request = BaijiahaoVideoUploadRequest(
+            account_name=account,
+            video_file=video_file,
+            title=title,
+            description=description,
+            tags=tags,
+            thumbnail_file=thumbnail,
+            collection_name=collection,
+            headless=headless,
+            debug=debug,
+        )
+        return await upload_baijiahao_video(request)
+
+    if platform == "alipay":
+        request = AlipayVideoUploadRequest(
+            account_name=account,
+            video_file=video_file,
+            title=title,
+            description=description,
+            tags=tags,
+            thumbnail_file=thumbnail,
+            collection_name=collection,
+            headless=headless,
+            debug=debug,
+        )
+        return await upload_alipay_video(request)
+
+    if platform == "hupu":
+        request = HupuVideoUploadRequest(
+            account_name=account,
+            video_file=video_file,
+            title=title,
+            description=description,
+            tags=tags,
+            thumbnail_file=thumbnail,
+            headless=headless,
+            debug=debug,
+        )
+        return await upload_hupu_video(request)
 
     raise ValueError(f"Unsupported platform for video: {platform}")
 

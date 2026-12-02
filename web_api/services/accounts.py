@@ -5,10 +5,14 @@ from pathlib import Path
 
 from conf import BASE_DIR
 from sau_commands.arguments import resolve_account_file
+from sau_commands.alipay import check_alipay_account
+from sau_commands.baijiahao import check_baijiahao_account
 from sau_commands.bilibili import check_bilibili_account
 from sau_commands.douyin import check_douyin_account
+from sau_commands.hupu import check_hupu_account
 from sau_commands.kuaishou import check_kuaishou_account
 from sau_commands.tencent import check_tencent_account
+from sau_commands.weibo import check_weibo_account
 from sau_commands.xiaohongshu import check_xiaohongshu_account
 from web_api.platforms import PLATFORMS, get_platform
 
@@ -18,6 +22,10 @@ CHECKERS = {
     "xiaohongshu": check_xiaohongshu_account,
     "tencent": check_tencent_account,
     "bilibili": check_bilibili_account,
+    "weibo": check_weibo_account,
+    "baijiahao": check_baijiahao_account,
+    "alipay": check_alipay_account,
+    "hupu": check_hupu_account,
 }
 
 

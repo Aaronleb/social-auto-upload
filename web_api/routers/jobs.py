@@ -19,6 +19,23 @@ def _with_cli_hint(job: dict) -> dict:
     return data
 
 
+def _resolve_accounts(body: PublishJobRequest) -> list[str]:
+    raw = list(body.accounts or [])
+    if body.account:
+        raw.insert(0, body.account)
+    seen: set[str] = set()
+    accounts: list[str] = []
+    for item in raw:
+        name = (item or "").strip()
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        accounts.append(validate_account_name(name))
+    if not accounts:
+        raise ValueError("至少选择一个账号")
+    return accounts
+
+
 @router.get("")
 async def list_jobs(
     limit: int = Query(50, ge=1, le=200),
@@ -61,7 +78,7 @@ async def retry_job(job_id: str):
 async def create_publish_job(body: PublishJobRequest):
     try:
         get_platform(body.platform)
-        account = validate_account_name(body.account)
+        accounts = _resolve_accounts(body)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -74,14 +91,34 @@ async def create_publish_job(body: PublishJobRequest):
                 detail=f"Invalid schedule. Expected format: {SCHEDULE_FORMAT_HELP}",
             ) from exc
 
-    payload = body.model_dump()
-    payload["account"] = account
-    try:
-        await validate_publish_payload(payload, check_cookie=body.check_cookie)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    base_payload = body.model_dump()
+    base_payload.pop("accounts", None)
 
-    job = await job_store.enqueue(payload)
-    return ApiResponse(msg="queued", data=_with_cli_hint(job))
+    queued: list[dict] = []
+    errors: list[dict] = []
+    for account in accounts:
+        payload = dict(base_payload)
+        payload["account"] = account
+        try:
+            await validate_publish_payload(payload, check_cookie=body.check_cookie)
+            job = await job_store.enqueue(payload)
+            queued.append(_with_cli_hint(job))
+        except (ValueError, FileNotFoundError) as exc:
+            errors.append({"account": account, "error": str(exc)})
+
+    if not queued:
+        detail = errors[0]["error"] if errors else "未能入队任何任务"
+        raise HTTPException(status_code=400, detail=detail)
+
+    # Backward compatible: single-account callers still get data.id
+    primary = queued[0]
+    return ApiResponse(
+        msg="queued",
+        data={
+            **primary,
+            "jobs": queued,
+            "errors": errors,
+            "queued_count": len(queued),
+            "error_count": len(errors),
+        },
+    )

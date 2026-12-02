@@ -42,14 +42,27 @@
             <div>
               <strong>{{ p.name }}</strong>
               <span class="muted">{{ p.total }} 个账号</span>
+              <el-button
+                v-if="!p.total"
+                link
+                type="primary"
+                size="small"
+                @click="$router.push('/accounts')"
+              >去登录</el-button>
             </div>
             <div class="tags">
               <el-tag size="small" type="success" effect="plain">有效 {{ p.valid }}</el-tag>
               <el-tag size="small" type="danger" effect="plain">异常 {{ p.bad }}</el-tag>
               <el-tag size="small" effect="plain">未知 {{ p.unknown }}</el-tag>
+              <el-button
+                v-if="p.total"
+                link
+                size="small"
+                @click="$router.push({ path: '/publish', query: { platform: p.id } })"
+              >去发布</el-button>
             </div>
           </div>
-          <el-empty v-if="!platformHealth.length" description="暂无账号" :image-size="64" />
+          <el-empty v-if="!platformHealth.length" description="暂无平台" :image-size="64" />
         </div>
       </div>
 

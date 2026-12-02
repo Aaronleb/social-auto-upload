@@ -17,7 +17,7 @@ from web_api.services.jobs import job_store
 from web_api.services.job_db import DB_PATH
 
 FRONTEND_DIST = Path(BASE_DIR) / "sau_frontend" / "dist"
-APP_VERSION = "0.2.2"
+APP_VERSION = "0.3.0"
 
 
 @asynccontextmanager
