@@ -69,6 +69,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
+  ChatDotRound,
   Expand,
   Fold,
   HomeFilled,
@@ -90,6 +91,7 @@ const menus = [
   { path: '/accounts', title: '账号管理', icon: User },
   { path: '/materials', title: '素材库', icon: Picture },
   { path: '/publish', title: '发布中心', icon: Upload },
+  { path: '/inbox', title: '互动中心', icon: ChatDotRound },
   { path: '/jobs', title: '任务队列', icon: List },
   { path: '/settings', title: '设置', icon: Setting },
   { path: '/about', title: '关于', icon: InfoFilled }

@@ -50,6 +50,8 @@ async def validate_publish_payload(payload: dict, *, check_cookie: bool = True) 
         raise ValueError("file_id is required for upload-video")
     if action == "upload-note" and not payload.get("image_ids"):
         raise ValueError("image_ids is required for upload-note")
+    if payload.get("schedule") and not info.supports_schedule:
+        raise ValueError(f"{platform} does not support scheduled publish")
 
     if platform == "bilibili" and action == "upload-video":
         tid = payload.get("tid")

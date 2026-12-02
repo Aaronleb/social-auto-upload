@@ -7,9 +7,13 @@ import logging
 import time
 from typing import AsyncIterator
 
+from sau_commands.alipay import login_alipay_account
+from sau_commands.baijiahao import login_baijiahao_account
 from sau_commands.douyin import login_douyin_account
+from sau_commands.hupu import login_hupu_account
 from sau_commands.kuaishou import login_kuaishou_account
 from sau_commands.tencent import login_tencent_account
+from sau_commands.weibo import login_weibo_account
 from sau_commands.xiaohongshu import login_xiaohongshu_account
 from web_api.platforms import get_platform
 
@@ -20,6 +24,10 @@ LOGIN_FUNCS = {
     "kuaishou": login_kuaishou_account,
     "xiaohongshu": login_xiaohongshu_account,
     "tencent": login_tencent_account,
+    "weibo": login_weibo_account,
+    "baijiahao": login_baijiahao_account,
+    "alipay": login_alipay_account,
+    "hupu": login_hupu_account,
 }
 
 # Bilibili login is interactive TTY-only; web returns guidance instead.

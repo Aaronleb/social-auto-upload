@@ -37,6 +37,12 @@ const routes = [
         meta: { title: '任务队列' }
       },
       {
+        path: 'inbox',
+        name: 'Inbox',
+        component: () => import('@/views/Inbox.vue'),
+        meta: { title: '互动中心' }
+      },
+      {
         path: 'settings',
         name: 'Settings',
         component: () => import('@/views/Settings.vue'),

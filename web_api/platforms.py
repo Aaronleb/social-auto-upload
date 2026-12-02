@@ -62,6 +62,35 @@ PLATFORMS: dict[str, PlatformInfo] = {
         web_login=False,
         extra_fields=("tid",),
     ),
+    "weibo": PlatformInfo(
+        "weibo",
+        "微博",
+        supports_note=False,
+        supports_schedule=False,
+        extra_fields=("collection",),
+    ),
+    "baijiahao": PlatformInfo(
+        "baijiahao",
+        "百家号",
+        supports_note=False,
+        supports_schedule=False,
+        extra_fields=("collection",),
+    ),
+    "alipay": PlatformInfo(
+        "alipay",
+        "支付宝生活号",
+        supports_note=False,
+        supports_schedule=False,
+        extra_fields=("collection",),
+    ),
+    "hupu": PlatformInfo(
+        "hupu",
+        "虎扑",
+        supports_note=False,
+        supports_schedule=False,
+        # Login defaults to headed in CLI; web still allows toggle.
+        extra_fields=(),
+    ),
 }
 
 SUPPORTED_PLATFORM_IDS = tuple(PLATFORMS.keys())
