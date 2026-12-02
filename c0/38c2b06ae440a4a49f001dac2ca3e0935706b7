@@ -1,0 +1,60 @@
+web_api/schemas.py
+  s_c8bf3a2edb28bf::t_b3152edda9ab38 31-32,44-45
+sau_frontend/src/api/jobs.js
+  s_c8bf3a2edb28bf::t_a372ad7c30f4ba 16-23
+web_api/services/validate.py
+  s_c8bf3a2edb28bf::t_174a30fef0b413 8-37,59-60,79-80,82-92,96,108-112,117-121,123-132,135-148,152,158-159
+sau_frontend/src/views/Jobs.vue
+  s_c8bf3a2edb28bf::t_df1e6b541da204 6,15,43,46-59,69-70,74,90,92-105,117,130,179-208,234
+Dockerfile
+  s_c8bf3a2edb28bf::t_e3241e81520c94 3,7,10-12,21,39-45,47,49,51-52,56
+web_api/services/job_db.py
+  s_c8bf3a2edb28bf::t_fd19be9aae3a2e 102-115,117,130-131,135,139-146,148
+  s_c8bf3a2edb28bf::t_5f7a5ce1cdd1bd 46,56
+  s_c8bf3a2edb28bf::t_cab1c37a6e83bc 136-138
+web_api/routers/jobs.py
+  s_c8bf3a2edb28bf::t_fa0580f4ee05d6 16-21,35-57,87
+docs/legacy-web.md
+  s_c8bf3a2edb28bf::t_59a8129c7ba36d 3,8,10-13,15,17-19,21,23,28,30-32
+web_api/services/publisher.py
+  s_c8bf3a2edb28bf::t_6f07f1f7eaf34a 154-155,168-171,228-229
+web_api/services/jobs.py
+  s_c8bf3a2edb28bf::t_b1f54721e383db 21,34-36,40-45,47-53,85-91,104-119,139,149
+  s_c8bf3a2edb28bf::t_fb4d48fd13b5a7 25,28,39,92-102,137-138,140-148,150-203
+  s_c8bf3a2edb28bf::t_c96b79b85f2e35 103
+  s_c8bf3a2edb28bf::t_a1b2500d951af0 120
+sau_frontend/src/utils/request.js
+  s_c8bf3a2edb28bf::t_93dd745825af19 6
+sau_frontend/.env.production
+  s_c8bf3a2edb28bf::t_cba886a4ceef43 4-5,8
+pyproject.toml
+  s_c8bf3a2edb28bf::t_cfaf62677be3c8 31-33
+  s_c8bf3a2edb28bf::t_f5559e0e98a5c8 34
+web_api/app.py
+  s_c8bf3a2edb28bf::t_2808c1837eb2fd 71,74-79
+  s_c8bf3a2edb28bf::t_26f44d71146901 5,9-10,12,18-20,31,58-59,62-70,72-73,80-90
+web_api/platforms.py
+  s_c8bf3a2edb28bf::t_e8e6b3df405cda 23-30,48-55
+sau_frontend/src/views/Publish.vue
+  s_c8bf3a2edb28bf::t_184d01cc05f713 232-233,240-244,249
+  s_c8bf3a2edb28bf::t_595fb6dcfa7ec3 373-380,387-388,390-391
+  s_c8bf3a2edb28bf::t_8f58089690fd3d 286-287,294-295,297-298
+  s_c8bf3a2edb28bf::t_b3e255ef6516ec 135-154,159-166
+  s_c8bf3a2edb28bf::t_73f97417d92968 167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c038c2b06ae440a4a49f001dac2ca3e0935706b7",
+  "prompts": {},
+  "sessions": {
+    "s_c8bf3a2edb28bf": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d47b39f4-311b-48c9-bdf8-5c5edb824b76",
+        "model": "default"
+      },
+      "human_author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
