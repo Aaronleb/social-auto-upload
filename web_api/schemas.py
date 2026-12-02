@@ -17,6 +17,12 @@ class AccountCheckRequest(BaseModel):
     account: str
 
 
+class InboxSyncRequest(BaseModel):
+    platform: str
+    account: str
+    headless: bool = True
+
+
 class PublishJobRequest(BaseModel):
     platform: str
     action: Literal["upload-video", "upload-note"] = "upload-video"

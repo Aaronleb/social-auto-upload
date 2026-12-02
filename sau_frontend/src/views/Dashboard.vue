@@ -74,6 +74,7 @@
           <el-button @click="$router.push('/accounts')">扫码登录账号</el-button>
           <el-button @click="$router.push('/materials')">上传素材</el-button>
           <el-button type="primary" @click="$router.push('/publish')">发布内容</el-button>
+          <el-button @click="$router.push('/inbox')">互动中心</el-button>
           <el-button @click="$router.push('/jobs')">查看任务</el-button>
           <el-button @click="$router.push('/settings')">设置</el-button>
         </div>

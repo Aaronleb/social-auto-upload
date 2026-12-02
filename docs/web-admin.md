@@ -44,11 +44,14 @@ npm run dev
 | 工作台 | 平台健康度、任务漏斗、快捷入口 |
 | 账号管理 | 平台筛选、SSE 扫码登录（B 站走 CLI）、校验/删除 |
 | 素材库 | 拖拽上传进度、卡片/列表、批量删除、选用到发布 |
-| 发布中心 | 平台卡片、动态扩展字段、入队前校验、跳转任务详情 |
+| 发布中心 | 平台卡片、多账号批量入队、动态扩展字段、入队前校验 |
+| 互动中心 | 本账号评论 / 私信只读同步与统一查看（Cookie + 浏览器拦截） |
 | 任务队列 | SQLite 持久化、状态筛选、详情时间线、复制 CLI |
 | 设置 | 路径 / 文档 / 平台能力一览 |
 
-任务库文件：`db/web_jobs.db`。
+任务库文件：`db/web_jobs.db`。互动库：`db/web_inbox.db`。
+
+互动中心能力对齐开源运营台（如 CreatorHub）的「本账号评论/私信聚合」模型，实现为本仓库独立代码：用已登录 Cookie 打开创作者后台，拦截评论/私信列表接口入库。抖音、小红书、视频号支持评论+私信；快手暂仅评论。当前只读，回复能力后续迭代。
 
 ## 主要 API
 
@@ -63,6 +66,10 @@ npm run dev
 - `POST /api/jobs/publish`（入队前校验 cookie / 素材；失败不入队）
 - `GET /api/jobs` / `GET /api/jobs/{id}`（SQLite 持久化，含 `cli_hint`）
 - `POST /api/jobs/{id}/cancel` / `POST /api/jobs/{id}/retry`
+- `GET /api/inbox/capabilities` / `GET /api/inbox/stats`
+- `GET /api/inbox/comments` / `GET /api/inbox/conversations` / `GET /api/inbox/messages`
+- `POST /api/inbox/sync/comments` / `POST /api/inbox/sync/dms`
+- `GET /api/inbox/sync-runs` / `GET /api/inbox/sync-runs/{id}`
 - `GET /api/settings`
 
 登录二维码通过 SSE 事件 `qrcode` 推送 `image_data_url`；客户端断开或超时时会取消 Playwright 登录任务。
