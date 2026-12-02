@@ -197,8 +197,9 @@ const refresh = async () => {
 }
 
 const waitRun = async (runId) => {
-  for (let i = 0; i < 90; i += 1) {
-    await new Promise((r) => setTimeout(r, 2000))
+  // First poll quickly; sync usually finishes shortly after first network hit.
+  for (let i = 0; i < 60; i += 1) {
+    await new Promise((r) => setTimeout(r, i < 8 ? 800 : 1500))
     const res = await inboxApi.syncRun(runId)
     const run = res.data
     if (!run || run.status === 'running') continue
@@ -276,10 +277,11 @@ watch(
 onMounted(async () => {
   await refresh()
   pollTimer = setInterval(async () => {
+    if (document.hidden) return
     if (runs.value.some((r) => r.status === 'running')) {
       await loadLists()
     }
-  }, 4000)
+  }, 2500)
 })
 
 onUnmounted(() => {
@@ -289,15 +291,7 @@ onUnmounted(() => {
 
 <style scoped lang="scss">
 .tip { margin-bottom: 12px; }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .toolbar { padding: 12px 16px 0; margin-bottom: 12px; }
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 18px 0;
-  h3 { margin: 0; font-size: 15px; }
-}
 .dm-layout {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
