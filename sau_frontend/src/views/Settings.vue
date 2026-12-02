@@ -3,13 +3,39 @@
     <div class="page-header">
       <div>
         <h1>设置</h1>
-        <p class="desc">本地运行说明与路径信息（只读）</p>
+        <p class="desc">本地运行说明、API Token 与路径信息</p>
       </div>
       <el-button @click="load" :loading="loading">刷新</el-button>
     </div>
 
     <div class="panel panel-body" v-loading="loading">
-      <el-descriptions :column="1" border>
+      <h3 class="mt0">API Token</h3>
+      <p class="hint">
+        服务端设置 <code class="mono">{{ data.auth_env || 'SAU_WEB_TOKEN' }}</code>
+        或 <code class="mono">python -m web_api --token ...</code> 后开启鉴权。
+        EventSource 登录流会自动附带 <code class="mono">?token=</code>。
+      </p>
+      <el-alert
+        :type="data.auth_required ? 'warning' : 'success'"
+        :closable="false"
+        show-icon
+        class="mb"
+        :title="data.auth_required ? '服务端已开启鉴权，请填写下方 Token' : '服务端当前未开启鉴权（仅建议本机使用）'"
+      />
+      <div class="token-row">
+        <el-input
+          v-model="localToken"
+          type="password"
+          show-password
+          clearable
+          placeholder="写入 localStorage，请求时带 Authorization: Bearer"
+          style="max-width: 420px"
+        />
+        <el-button type="primary" @click="saveToken">保存</el-button>
+        <el-button @click="clearToken">清除</el-button>
+      </div>
+
+      <el-descriptions :column="1" border class="mt">
         <el-descriptions-item label="启动命令">
           <code class="mono">{{ data.bind_hint }}</code>
         </el-descriptions-item>
@@ -56,9 +82,12 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { settingsApi } from '@/api/settings'
 
+const TOKEN_KEY = 'token'
 const loading = ref(false)
+const localToken = ref(localStorage.getItem(TOKEN_KEY) || '')
 const data = reactive({
   bind_hint: '',
   docs_url: '',
@@ -67,12 +96,28 @@ const data = reactive({
   jobs_db: '',
   max_upload_bytes: 0,
   default_headless: true,
+  auth_required: false,
+  auth_env: 'SAU_WEB_TOKEN',
   platforms: []
 })
 
 const formatSize = (size) => {
   if (!size) return '-'
   return `${(size / 1024 / 1024).toFixed(0)} MB`
+}
+
+const saveToken = () => {
+  const value = localToken.value.trim()
+  if (value) localStorage.setItem(TOKEN_KEY, value)
+  else localStorage.removeItem(TOKEN_KEY)
+  localToken.value = value
+  ElMessage.success(value ? 'Token 已保存' : 'Token 已清除')
+}
+
+const clearToken = () => {
+  localToken.value = ''
+  localStorage.removeItem(TOKEN_KEY)
+  ElMessage.success('Token 已清除')
 }
 
 const load = async () => {
@@ -89,5 +134,9 @@ onMounted(load)
 </script>
 
 <style scoped>
+.mt0 { margin: 0 0 8px; font-size: 15px; }
 .mt { margin: 20px 0 10px; font-size: 15px; }
+.mb { margin-bottom: 12px; }
+.hint { color: #64748b; font-size: 13px; margin: 0 0 12px; line-height: 1.5; }
+.token-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 </style>

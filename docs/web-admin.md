@@ -19,7 +19,9 @@ uv pip install -e ".[web]"
 
 # API（默认仅监听 127.0.0.1:5409）
 python -m web_api
-# 如需局域网访问（自行做好防火墙/鉴权）：python -m web_api --host 0.0.0.0
+# 局域网 / Docker 务必加 Token：
+#   export SAU_WEB_TOKEN=your-secret
+#   python -m web_api --host 0.0.0.0 --token "$SAU_WEB_TOKEN"
 
 # 前端
 cd sau_frontend
@@ -29,7 +31,10 @@ npm run dev
 
 或使用 `./start-web.sh`。浏览器打开 Vite 提示的地址（默认 `http://localhost:5173`）。
 
-安全说明：当前为本地可信用户 MVP，默认只绑定本机；账号名禁止空格与路径分隔符；上传单文件上限 512MB。未加登录鉴权，勿直接暴露公网。
+安全说明：默认只绑定本机。设置 `SAU_WEB_TOKEN` / `--token` 后，`/api/*`（除 `/api/health`）需要
+`Authorization: Bearer <token>`；登录 SSE 可用 `?token=`。前端在「设置」页保存 Token 到
+`localStorage`。账号名禁止空格与路径分隔符；上传单文件上限 512MB。Docker 映射端口前务必开启 Token，
+并为 `cookies/`、`db/`、`media/web_uploads/` 挂数据卷。
 
 ## 页面
 
@@ -71,4 +76,5 @@ npm run dev
 
 任务：`queued` 在 API 重启后会自动恢复执行；`running` 中断标为失败。发布页支持无头/Debug、抖音商品链接与横竖封面、视频号双封面。
 
-Docker：`Dockerfile` 构建前端并以 `python -m web_api --host 0.0.0.0` 同进程提供 `/` + `/api`（需已有 `sau_frontend/dist` 或镜像内构建）。
+Docker：`Dockerfile` 构建前端并以 `python -m web_api --host 0.0.0.0` 同进程提供 `/` + `/api`。
+务必设置 `SAU_WEB_TOKEN`，并挂载 `cookies` / `db` / `media/web_uploads`。

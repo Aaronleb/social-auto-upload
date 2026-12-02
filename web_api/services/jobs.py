@@ -18,22 +18,39 @@ class JobStore:
     def __init__(self) -> None:
         self._queue: asyncio.Queue[str] = asyncio.Queue()
         self._worker_task: asyncio.Task | None = None
+        self._current_run_task: asyncio.Task | None = None
         self._lock = asyncio.Lock()
         self._current_job_id: str | None = None
         self._started = False
+        self._stopping = False
 
     def start(self) -> None:
+        self._stopping = False
         job_db.init_db()
         if self._worker_task is None or self._worker_task.done():
             self._worker_task = asyncio.create_task(self._worker_loop(), name="web-api-job-worker")
         if not self._started:
             self._started = True
-            # Queued jobs from previous process were marked failed on init_db.
-            # Nothing to re-queue.
+            for job_id in job_db.list_queued_ids():
+                self._queue.put_nowait(job_id)
+            logger.info("Re-queued %s pending jobs after startup", self._queue.qsize())
 
     async def stop(self) -> None:
+        self._stopping = True
+        if self._current_run_task and not self._current_run_task.done():
+            self._current_run_task.cancel()
+            try:
+                await self._current_run_task
+            except asyncio.CancelledError:
+                pass
         if self._current_job_id:
-            await self._set_status(self._current_job_id, "failed", error="worker stopped")
+            job = job_db.get_job(self._current_job_id)
+            if job and job.get("status") == "running":
+                await self._set_status(
+                    self._current_job_id,
+                    "failed",
+                    error="interrupted by worker stop",
+                )
             self._current_job_id = None
         if self._worker_task and not self._worker_task.done():
             self._worker_task.cancel()
@@ -65,6 +82,42 @@ class JobStore:
         await self._queue.put(job_id)
         return dict(job)
 
+    async def cancel_job(self, job_id: str) -> dict:
+        job = job_db.get_job(job_id)
+        if not job:
+            raise LookupError("job not found")
+        if job["status"] not in {"queued", "running"}:
+            raise ValueError("only queued or running jobs can be cancelled")
+
+        updated = job_db.update_job_if_status(
+            job_id,
+            {"queued", "running"},
+            status="cancelled",
+            error="cancelled by user",
+            result=None,
+            updated_at=datetime.now(timezone.utc).isoformat(),
+        )
+        if not updated:
+            refreshed = job_db.get_job(job_id)
+            raise ValueError(f"unable to cancel job in status {refreshed and refreshed.get('status')}")
+
+        if self._current_job_id == job_id and self._current_run_task and not self._current_run_task.done():
+            self._current_run_task.cancel()
+        refreshed = job_db.get_job(job_id)
+        assert refreshed is not None
+        return refreshed
+
+    async def retry_job(self, job_id: str) -> dict:
+        job = job_db.get_job(job_id)
+        if not job:
+            raise LookupError("job not found")
+        if job["status"] not in {"failed", "cancelled"}:
+            raise ValueError("only failed or cancelled jobs can be retried")
+        payload = dict(job.get("payload") or {})
+        if not payload:
+            raise ValueError("job payload is empty")
+        return await self.enqueue(payload)
+
     async def _set_status(self, job_id: str, status: str, **extra: Any) -> None:
         async with self._lock:
             fields: dict[str, Any] = {
@@ -80,23 +133,75 @@ class JobStore:
     async def _worker_loop(self) -> None:
         while True:
             job_id = await self._queue.get()
-            job = job_db.get_job(job_id)
-            if not job or job.get("status") == "cancelled":
-                self._queue.task_done()
-                continue
-            self._current_job_id = job_id
-            await self._set_status(job_id, "running", error=None)
             try:
-                result = await run_publish_job(job["payload"])
-                await self._set_status(job_id, "success", result=result, error=None)
-            except asyncio.CancelledError:
-                await self._set_status(job_id, "cancelled", error="cancelled", result=None)
-                raise
-            except Exception as exc:  # noqa: BLE001
-                logger.exception("Publish job %s failed\n%s", job_id, traceback.format_exc())
-                await self._set_status(job_id, "failed", error=str(exc), result=None)
+                job = job_db.get_job(job_id)
+                if not job or job.get("status") != "queued":
+                    continue
+
+                claimed = job_db.update_job_if_status(
+                    job_id,
+                    {"queued"},
+                    status="running",
+                    error=None,
+                    updated_at=datetime.now(timezone.utc).isoformat(),
+                )
+                if not claimed:
+                    continue
+
+                self._current_job_id = job_id
+                run_task = asyncio.create_task(run_publish_job(job["payload"]))
+                self._current_run_task = run_task
+                try:
+                    result = await run_task
+                    current = job_db.get_job(job_id)
+                    if current and current.get("status") == "cancelled":
+                        continue
+                    job_db.update_job_if_status(
+                        job_id,
+                        {"running"},
+                        status="success",
+                        result=result,
+                        error=None,
+                        updated_at=datetime.now(timezone.utc).isoformat(),
+                    )
+                except asyncio.CancelledError:
+                    if self._stopping:
+                        job_db.update_job_if_status(
+                            job_id,
+                            {"running", "cancelled"},
+                            status="failed",
+                            error="interrupted by worker stop",
+                            result=None,
+                            updated_at=datetime.now(timezone.utc).isoformat(),
+                        )
+                        raise
+                    current = job_db.get_job(job_id)
+                    if current and current.get("status") != "cancelled":
+                        job_db.update_job_if_status(
+                            job_id,
+                            {"running"},
+                            status="cancelled",
+                            error="cancelled",
+                            result=None,
+                            updated_at=datetime.now(timezone.utc).isoformat(),
+                        )
+                except Exception as exc:  # noqa: BLE001
+                    current = job_db.get_job(job_id)
+                    if current and current.get("status") == "cancelled":
+                        continue
+                    logger.exception("Publish job %s failed\n%s", job_id, traceback.format_exc())
+                    job_db.update_job_if_status(
+                        job_id,
+                        {"running"},
+                        status="failed",
+                        error=str(exc),
+                        result=None,
+                        updated_at=datetime.now(timezone.utc).isoformat(),
+                    )
+                finally:
+                    self._current_run_task = None
+                    self._current_job_id = None
             finally:
-                self._current_job_id = None
                 self._queue.task_done()
 
 

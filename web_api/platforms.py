@@ -20,7 +20,14 @@ PLATFORMS: dict[str, PlatformInfo] = {
         "douyin",
         "抖音",
         supports_note=True,
-        extra_fields=("declaration", "collection"),
+        extra_fields=(
+            "declaration",
+            "collection",
+            "product_link",
+            "product_title",
+            "thumbnail_landscape",
+            "thumbnail_portrait",
+        ),
     ),
     "kuaishou": PlatformInfo(
         "kuaishou",
@@ -38,7 +45,14 @@ PLATFORMS: dict[str, PlatformInfo] = {
         "tencent",
         "视频号",
         supports_note=False,
-        extra_fields=("draft", "short_title", "category", "collection"),
+        extra_fields=(
+            "draft",
+            "short_title",
+            "category",
+            "collection",
+            "thumbnail_landscape",
+            "thumbnail_portrait",
+        ),
     ),
     "bilibili": PlatformInfo(
         "bilibili",

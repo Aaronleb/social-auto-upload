@@ -151,6 +151,8 @@ async def _upload_video(
 ) -> Path:
     scheduled = isinstance(publish_date, datetime)
     thumbnail = _optional_media(payload.get("thumbnail_id"))
+    thumbnail_landscape = _optional_media(payload.get("thumbnail_landscape_id"))
+    thumbnail_portrait = _optional_media(payload.get("thumbnail_portrait_id"))
     collection = payload.get("collection") or None
     declaration = payload.get("declaration") or None
 
@@ -163,6 +165,10 @@ async def _upload_video(
             tags=tags,
             publish_date=publish_date,
             thumbnail_file=thumbnail,
+            thumbnail_landscape_file=thumbnail_landscape,
+            thumbnail_portrait_file=thumbnail_portrait,
+            product_link=payload.get("product_link") or "",
+            product_title=payload.get("product_title") or "",
             publish_strategy=(
                 DOUYIN_PUBLISH_STRATEGY_SCHEDULED if scheduled else DOUYIN_PUBLISH_STRATEGY_IMMEDIATE
             ),
@@ -219,6 +225,8 @@ async def _upload_video(
             tags=tags,
             publish_date=publish_date,
             thumbnail_file=thumbnail,
+            thumbnail_landscape_file=thumbnail_landscape,
+            thumbnail_portrait_file=thumbnail_portrait,
             short_title=payload.get("short_title") or None,
             category=payload.get("category") or None,
             is_draft=bool(payload.get("draft")),

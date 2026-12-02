@@ -13,6 +13,12 @@ from web_api.services.validate import build_cli_hint, validate_publish_payload
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
+def _with_cli_hint(job: dict) -> dict:
+    data = dict(job)
+    data["cli_hint"] = build_cli_hint(job.get("payload") or {})
+    return data
+
+
 @router.get("")
 async def list_jobs(
     limit: int = Query(50, ge=1, le=200),
@@ -26,9 +32,29 @@ async def get_job(job_id: str):
     job = job_store.get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="job not found")
-    data = dict(job)
-    data["cli_hint"] = build_cli_hint(job.get("payload") or {})
-    return ApiResponse(data=data)
+    return ApiResponse(data=_with_cli_hint(job))
+
+
+@router.post("/{job_id}/cancel")
+async def cancel_job(job_id: str):
+    try:
+        job = await job_store.cancel_job(job_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ApiResponse(msg="cancelled", data=_with_cli_hint(job))
+
+
+@router.post("/{job_id}/retry")
+async def retry_job(job_id: str):
+    try:
+        job = await job_store.retry_job(job_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ApiResponse(msg="queued", data=_with_cli_hint(job))
 
 
 @router.post("/publish")
@@ -58,6 +84,4 @@ async def create_publish_job(body: PublishJobRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     job = await job_store.enqueue(payload)
-    data = dict(job)
-    data["cli_hint"] = build_cli_hint(payload)
-    return ApiResponse(msg="queued", data=data)
+    return ApiResponse(msg="queued", data=_with_cli_hint(job))

@@ -3,7 +3,7 @@ import { ElMessage } from 'element-plus'
 
 // 创建axios实例
 const request = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5409',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: {
     'Content-Type': 'application/json'
   }
@@ -55,7 +55,7 @@ request.interceptors.response.use(
           ElMessage.error(message || '请求无效')
           break
         case 401:
-          ElMessage.error('未授权，请重新登录')
+          ElMessage.error(message || '未授权：请到设置页填写与服务端一致的 API Token')
           break
         case 403:
           ElMessage.error('拒绝访问')
