@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter
 
 from conf import BASE_DIR
+from web_api.auth import ENV_TOKEN, auth_required
 from web_api.platforms import PLATFORMS
 from web_api.schemas import ApiResponse
 from web_api.services.job_db import DB_PATH
@@ -25,6 +26,8 @@ async def get_settings():
             "jobs_db": str(DB_PATH),
             "max_upload_bytes": MAX_UPLOAD_BYTES,
             "default_headless": True,
+            "auth_required": auth_required(),
+            "auth_env": ENV_TOKEN,
             "platforms": [
                 {
                     "id": p.id,

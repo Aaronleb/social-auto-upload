@@ -51,6 +51,9 @@ COPY --from=builder /app/sau_frontend/dist /app/sau_frontend/dist
 RUN cp conf.example.py conf.py \
     && mkdir -p /app/cookies /app/media/web_uploads /app/db /app/logs
 
+# Persist cookies/db/media via volumes. Set SAU_WEB_TOKEN before exposing ports.
+ENV SAU_WEB_TOKEN=""
+
 EXPOSE 5409
 
 CMD ["python", "-m", "web_api", "--host", "0.0.0.0", "--port", "5409"]

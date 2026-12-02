@@ -29,6 +29,8 @@ export const accountApi = {
       account,
       headless: String(headless)
     })
+    const token = localStorage.getItem('token')
+    if (token) params.set('token', token)
     return `${apiBase}/accounts/login/stream?${params.toString()}`
   }
 }

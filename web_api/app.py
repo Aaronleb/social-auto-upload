@@ -10,13 +10,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from conf import BASE_DIR
+from web_api.auth import auth_required, enforce_token_auth
 from web_api.routers import accounts, jobs, media, settings
 from web_api.schemas import ApiResponse
 from web_api.services.jobs import job_store
 from web_api.services.job_db import DB_PATH
 
 FRONTEND_DIST = Path(BASE_DIR) / "sau_frontend" / "dist"
-APP_VERSION = "0.2.1"
+APP_VERSION = "0.2.2"
 
 
 @asynccontextmanager
@@ -42,6 +43,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(enforce_token_auth)
 
 app.include_router(accounts.router, prefix="/api")
 app.include_router(media.router, prefix="/api")
@@ -57,6 +59,7 @@ async def health():
             "jobs_db": str(DB_PATH),
             "version": APP_VERSION,
             "frontend_dist": FRONTEND_DIST.is_dir(),
+            "auth_required": auth_required(),
         }
     )
 
