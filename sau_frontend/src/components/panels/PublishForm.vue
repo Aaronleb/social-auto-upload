@@ -594,7 +594,12 @@ onMounted(async () => {
   await loadMeta()
   applyQuery()
   await loadJobs()
-  pollTimer = setInterval(loadJobs, 3000)
+  pollTimer = setInterval(() => {
+    if (document.hidden) return
+    if (jobs.value.some((j) => j.status === 'queued' || j.status === 'running')) {
+      loadJobs()
+    }
+  }, 5000)
 })
 
 onUnmounted(() => {

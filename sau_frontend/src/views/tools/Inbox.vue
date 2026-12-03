@@ -336,8 +336,9 @@ const refresh = async () => {
 }
 
 const waitRun = async (runId) => {
-  for (let i = 0; i < 90; i += 1) {
-    await new Promise((r) => setTimeout(r, 2000))
+  for (let i = 0; i < 60; i += 1) {
+    // 前几次快轮询，同步通常在首次网络请求后很快完成
+    await new Promise((r) => setTimeout(r, i < 8 ? 800 : 1500))
     const res = await inboxApi.syncRun(runId)
     const run = res.data
     if (!run || run.status === 'running') continue
@@ -415,10 +416,11 @@ watch(
 onMounted(async () => {
   await refresh()
   pollTimer = setInterval(async () => {
+    if (document.hidden) return
     if (runs.value.some((r) => r.status === 'running')) {
       await loadLists()
     }
-  }, 4000)
+  }, 2500)
 })
 
 onUnmounted(() => {

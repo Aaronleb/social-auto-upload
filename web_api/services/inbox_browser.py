@@ -35,10 +35,14 @@ async def collect_json_from_page(
     page_url: str,
     url_markers: tuple[str, ...],
     headless: bool = True,
-    settle_seconds: float = 8.0,
+    settle_seconds: float = 5.0,
     max_responses: int = 40,
 ) -> list[Any]:
-    """Open a creator page and capture JSON responses matching URL markers."""
+    """Open a creator page and capture JSON responses matching URL markers.
+
+    Waits for the first matching response then drains briefly, instead of always
+    sleeping the full settle window (major sync latency win).
+    """
     playwright = browser = context = None
     try:
         playwright, browser, context = await open_storage_context(
@@ -53,11 +57,25 @@ async def collect_json_from_page(
                 captured.append(response)
 
         page.on("response", on_response)
-        await page.goto(page_url, wait_until="domcontentloaded", timeout=90_000)
-        await asyncio.sleep(settle_seconds)
+        await page.goto(page_url, wait_until="domcontentloaded", timeout=60_000)
         current = str(page.url or "").lower()
         if "login" in current or "passport" in current:
             raise RuntimeError("登录已失效，请先在账号管理重新扫码登录")
+
+        # Early-exit: once we see a hit, wait a short drain window then stop.
+        deadline = asyncio.get_running_loop().time() + max(settle_seconds, 1.0)
+        saw_hit = False
+        while asyncio.get_running_loop().time() < deadline:
+            if captured and not saw_hit:
+                saw_hit = True
+                # Allow a couple more sibling list responses to land.
+                await asyncio.sleep(1.2)
+                break
+            await asyncio.sleep(0.25)
+        if not saw_hit:
+            # No marker hit yet — brief extra grace, then return whatever we have.
+            await asyncio.sleep(min(1.5, settle_seconds))
+
         payloads: list[Any] = []
         for response in captured[-max_responses:]:
             try:
@@ -81,7 +99,7 @@ async def collect_with_parser(
     url_markers: tuple[str, ...],
     parser: Callable[[Any], list[dict]],
     headless: bool = True,
-    settle_seconds: float = 8.0,
+    settle_seconds: float = 5.0,
 ) -> list[dict]:
     payloads = await collect_json_from_page(
         account_file,
@@ -135,6 +153,6 @@ async def collect_conversations(
         url_markers=url_markers,
         parser=extract_conversations,
         headless=headless,
-        settle_seconds=10.0,
+        settle_seconds=6.0,
     )
 

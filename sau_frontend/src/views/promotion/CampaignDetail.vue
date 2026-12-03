@@ -250,6 +250,7 @@ const retryJob = async (row) => {
 onMounted(() => {
   load()
   timer = setInterval(() => {
+    if (document.hidden) return
     if (isActive.value || loading.value) load()
   }, 5000)
 })

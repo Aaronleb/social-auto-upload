@@ -424,7 +424,13 @@ watch(
 
 onMounted(() => {
   load()
-  timer = setInterval(load, 3000)
+  timer = setInterval(() => {
+    if (document.hidden) return
+    const busy = jobs.value.some((j) => j.status === 'queued' || j.status === 'running')
+    if (busy || detail.value?.status === 'queued' || detail.value?.status === 'running') {
+      load()
+    }
+  }, 4000)
 })
 
 onUnmounted(() => {

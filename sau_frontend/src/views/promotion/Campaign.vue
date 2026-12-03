@@ -264,7 +264,10 @@ const retry = async (row) => {
 watch(platform, load)
 onMounted(() => {
   load()
-  timer = setInterval(load, 5000)
+  timer = setInterval(() => {
+    if (document.hidden) return
+    load()
+  }, 5000)
 })
 onUnmounted(() => {
   if (timer) clearInterval(timer)

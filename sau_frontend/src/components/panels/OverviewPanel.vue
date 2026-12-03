@@ -2,10 +2,11 @@
   <div class="page">
     <PageHeader :title="pageTitle" :desc="pageDesc">
       <template #actions>
-        <el-button :loading="loading" @click="refresh">
+        <el-button :loading="loading" @click="refresh(false)">
           <el-icon class="btn-icon"><Refresh /></el-icon>
           刷新
         </el-button>
+        <el-button :loading="validating" @click="refresh(true)">校验账号</el-button>
         <el-button type="primary" @click="$router.push(createPath)">
           <el-icon class="btn-icon"><Plus /></el-icon>
           新建发布
@@ -199,6 +200,7 @@ const pageDesc = computed(() =>
 )
 
 const loading = ref(false)
+const validating = ref(false)
 const accounts = ref([])
 const materials = ref([])
 const jobs = ref([])
@@ -276,12 +278,13 @@ const formatTime = (t) => {
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-const refresh = async () => {
+const refresh = async (validate = false) => {
   loading.value = true
+  if (validate) validating.value = true
   try {
     const [p, a, m, j] = await Promise.all([
       accountApi.getPlatforms(),
-      accountApi.getAccounts(false),
+      accountApi.getAccounts(Boolean(validate)),
       materialApi.getAllMaterials(),
       jobsApi.list(30, null, props.platform || undefined)
     ])
@@ -291,15 +294,16 @@ const refresh = async () => {
     jobs.value = j.data || []
   } finally {
     loading.value = false
+    validating.value = false
   }
 }
 
 watch(
   () => props.platform,
-  () => refresh()
+  () => refresh(false)
 )
 
-onMounted(refresh)
+onMounted(() => refresh(false))
 </script>
 
 <style scoped>
