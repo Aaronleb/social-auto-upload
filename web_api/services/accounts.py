@@ -1,32 +1,33 @@
 """Account listing against cookies/{platform}_{account}.json."""
 from __future__ import annotations
 
+from __future__ import annotations
+
+import importlib
 from pathlib import Path
 
 from conf import BASE_DIR
 from sau_commands.arguments import resolve_account_file
-from sau_commands.alipay import check_alipay_account
-from sau_commands.baijiahao import check_baijiahao_account
-from sau_commands.bilibili import check_bilibili_account
-from sau_commands.douyin import check_douyin_account
-from sau_commands.hupu import check_hupu_account
-from sau_commands.kuaishou import check_kuaishou_account
-from sau_commands.tencent import check_tencent_account
-from sau_commands.weibo import check_weibo_account
-from sau_commands.xiaohongshu import check_xiaohongshu_account
 from web_api.platforms import PLATFORMS, get_platform
 
-CHECKERS = {
-    "douyin": check_douyin_account,
-    "kuaishou": check_kuaishou_account,
-    "xiaohongshu": check_xiaohongshu_account,
-    "tencent": check_tencent_account,
-    "bilibili": check_bilibili_account,
-    "weibo": check_weibo_account,
-    "baijiahao": check_baijiahao_account,
-    "alipay": check_alipay_account,
-    "hupu": check_hupu_account,
+# 校验函数按需导入：控制面（列表/统计）启动时不加载 patchright / cv2 等重依赖
+CHECKER_TARGETS = {
+    "douyin": ("sau_commands.douyin", "check_douyin_account"),
+    "kuaishou": ("sau_commands.kuaishou", "check_kuaishou_account"),
+    "xiaohongshu": ("sau_commands.xiaohongshu", "check_xiaohongshu_account"),
+    "tencent": ("sau_commands.tencent", "check_tencent_account"),
+    "bilibili": ("sau_commands.bilibili", "check_bilibili_account"),
+    "weibo": ("sau_commands.weibo", "check_weibo_account"),
+    "baijiahao": ("sau_commands.baijiahao", "check_baijiahao_account"),
+    "alipay": ("sau_commands.alipay", "check_alipay_account"),
+    "hupu": ("sau_commands.hupu", "check_hupu_account"),
 }
+
+
+def get_checker(platform: str):
+    """按平台懒加载校验函数（首次校验时才引入浏览器栈）。"""
+    module_name, func_name = CHECKER_TARGETS[platform]
+    return getattr(importlib.import_module(module_name), func_name)
 
 
 def list_cookie_accounts() -> list[dict]:
@@ -55,7 +56,7 @@ def list_cookie_accounts() -> list[dict]:
 
 async def check_account(platform: str, account: str) -> dict:
     get_platform(platform)
-    checker = CHECKERS[platform]
+    checker = get_checker(platform)
     account_file = resolve_account_file(platform, account)
     if not account_file.exists():
         return {

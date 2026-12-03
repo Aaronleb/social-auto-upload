@@ -2,33 +2,32 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import json
 import logging
 import time
 from typing import AsyncIterator
 
-from sau_commands.alipay import login_alipay_account
-from sau_commands.baijiahao import login_baijiahao_account
-from sau_commands.douyin import login_douyin_account
-from sau_commands.hupu import login_hupu_account
-from sau_commands.kuaishou import login_kuaishou_account
-from sau_commands.tencent import login_tencent_account
-from sau_commands.weibo import login_weibo_account
-from sau_commands.xiaohongshu import login_xiaohongshu_account
 from web_api.platforms import get_platform
 
 logger = logging.getLogger(__name__)
 
-LOGIN_FUNCS = {
-    "douyin": login_douyin_account,
-    "kuaishou": login_kuaishou_account,
-    "xiaohongshu": login_xiaohongshu_account,
-    "tencent": login_tencent_account,
-    "weibo": login_weibo_account,
-    "baijiahao": login_baijiahao_account,
-    "alipay": login_alipay_account,
-    "hupu": login_hupu_account,
+# 扫码登录函数按需导入：仅真正登录时才加载浏览器栈
+LOGIN_TARGETS = {
+    "douyin": ("sau_commands.douyin", "login_douyin_account"),
+    "kuaishou": ("sau_commands.kuaishou", "login_kuaishou_account"),
+    "xiaohongshu": ("sau_commands.xiaohongshu", "login_xiaohongshu_account"),
+    "tencent": ("sau_commands.tencent", "login_tencent_account"),
+    "weibo": ("sau_commands.weibo", "login_weibo_account"),
+    "baijiahao": ("sau_commands.baijiahao", "login_baijiahao_account"),
+    "alipay": ("sau_commands.alipay", "login_alipay_account"),
+    "hupu": ("sau_commands.hupu", "login_hupu_account"),
 }
+
+
+def get_login_func(platform: str):
+    module_name, func_name = LOGIN_TARGETS[platform]
+    return getattr(importlib.import_module(module_name), func_name)
 
 # Bilibili login is interactive TTY-only; web returns guidance instead.
 LOGIN_TIMEOUT_SECONDS = 300
@@ -60,11 +59,11 @@ async def login_event_stream(
         )
         return
 
-    if platform not in LOGIN_FUNCS:
+    if platform not in LOGIN_TARGETS:
         yield _sse("error", {"message": f"平台 {info.name} 暂不支持网页扫码登录"})
         return
 
-    login_fn = LOGIN_FUNCS[platform]
+    login_fn = get_login_func(platform)
     queue: asyncio.Queue[tuple[str, dict] | None] = asyncio.Queue()
 
     async def qrcode_callback(payload: dict) -> None:

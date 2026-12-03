@@ -51,7 +51,11 @@ async def _emit_qrcode_callback(qrcode_callback, payload: dict):
 
 
 def _build_launch_kwargs(headless: bool) -> dict:
-    launch_kwargs = {"headless": headless}
+    launch_kwargs = {
+        "headless": headless,
+        # 容器里 /dev/shm 默认 64MB，Chromium 容易因共享内存不足崩溃
+        "args": ["--disable-dev-shm-usage"],
+    }
     if LOCAL_CHROME_PATH:
         launch_kwargs["executable_path"] = LOCAL_CHROME_PATH
     return launch_kwargs

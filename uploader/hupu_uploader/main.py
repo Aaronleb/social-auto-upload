@@ -70,7 +70,7 @@ async def _emit_qrcode_callback(qrcode_callback, payload: dict):
 def _build_launch_kwargs(headless: bool) -> dict:
     launch_kwargs = {
         "headless": headless,
-        "args": ["--disable-blink-features=AutomationControlled"],
+        "args": ["--disable-blink-features=AutomationControlled", "--disable-dev-shm-usage"],
     }
     if LOCAL_CHROME_PATH:
         launch_kwargs["executable_path"] = LOCAL_CHROME_PATH

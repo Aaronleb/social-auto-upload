@@ -1,0 +1,51 @@
+# 轻量部署：1C/1G 即可跑起来（Chromium 仅在发布瞬间占用）
+#
+#   export SAU_WEB_TOKEN=<强口令>
+#   docker compose up -d --build
+#
+# 首次登录建议在本地浏览器完成后，把 cookies/*.json 放到 ./cookies 下，避免服务器频繁扫码触发风控。
+
+services:
+  web:
+    build: .
+    image: sau-web:latest
+    container_name: sau-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5409:5409" # 只监听本机；对外请走 Nginx/HTTPS 反代
+    environment:
+      SAU_WEB_TOKEN: ${SAU_WEB_TOKEN:?请先设置 SAU_WEB_TOKEN}
+      TZ: Asia/Shanghai
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./cookies:/app/cookies
+      - ./media:/app/media
+      - ./db:/app/db
+      - ./logs:/app/logs
+    # Chromium 需要较大的 /dev/shm，默认 64MB 容易崩
+    shm_size: 1gb
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1500M
+        reservations:
+          memory: 256M
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5409/api/health', timeout=3).status==200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

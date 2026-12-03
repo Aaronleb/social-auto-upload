@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
 
+from sau_commands.arguments import SCHEDULE_FORMAT as SCHEDULE_FORMAT_HELP
 from sau_commands.arguments import parse_schedule, validate_account_name
 from web_api.platforms import get_platform
 from web_api.schemas import ApiResponse, PublishJobRequest
 from web_api.services.jobs import job_store
-from web_api.services.publisher import SCHEDULE_FORMAT_HELP
 from web_api.services.validate import build_cli_hint, validate_publish_payload
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])

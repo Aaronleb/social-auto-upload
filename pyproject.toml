@@ -10,7 +10,8 @@ readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
   "loguru==0.7.3",
-  "opencv-python>=4.13.0.92",
+  # headless 版不含 GUI 依赖，镜像更小；扫码解码(runtime) 仍然可用
+  "opencv-python-headless>=4.13.0.92",
   "patchright==1.58.2",
   "qrcode==8.2",
   "requests==2.32.3",

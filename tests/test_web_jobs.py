@@ -89,7 +89,7 @@ class WebJobsTests(unittest.TestCase):
         async def run():
             store = JobStore()
             with patch(
-                "web_api.services.jobs.run_publish_job",
+                "web_api.services.publisher.run_publish_job",
                 new=AsyncMock(return_value={"ok": True}),
             ):
                 store.start()

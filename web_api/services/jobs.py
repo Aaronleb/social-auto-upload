@@ -9,7 +9,6 @@ from datetime import datetime, timezone
 from typing import Any
 
 from web_api.services import job_db
-from web_api.services.publisher import run_publish_job
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +165,9 @@ class JobStore:
                     continue
 
                 self._current_job_id = job_id
+                # 懒加载发布栈：控制面（只查列表/统计）不必加载 patchright/cv2 等重依赖
+                from web_api.services.publisher import run_publish_job
+
                 run_task = asyncio.create_task(run_publish_job(job["payload"]))
                 self._current_run_task = run_task
                 try:
