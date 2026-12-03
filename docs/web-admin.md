@@ -68,7 +68,8 @@ npm run dev
 | 推广 · 新建发布 | `/#/promotion/{channel}/campaign/create` | 渠道已锁定；多账号批量入队、扩展字段、入队前校验 |
 | 推广 · 作品 | `/#/promotion/{channel}/post` | 已成功发布的内容沉淀 |
 | 推广 · 账号 | `/#/promotion/{channel}/account` | 该渠道账号登录状态、扫码登录、校验/删除 |
-| 素材 | `/#/creatives/{all\|video\|image\|file}` | 拖拽上传、卡片/列表、批量删除、选用到发布 |
+| 素材 · 媒体 | `/#/creatives/{all\|video\|image\|file}` | 拖拽上传、卡片/列表、批量删除、选用到发布 |
+| 素材 · 帖子库 | `/#/creatives/posts` | 待发表内容本地草稿；配置多平台目标后一键发布入队 |
 | 管理 · 账号授权 | `/#/management/accounts` | 全渠道账号总表、批量校验、重新授权 |
 | 管理 · 任务队列 | `/#/management/jobs` | 跨渠道任务总表，集中排障 |
 | 管理 · 平台能力 | `/#/management/platforms` | 9 个渠道的登录方式/内容类型/扩展字段矩阵 |
@@ -82,7 +83,7 @@ npm run dev
 
 旧路径（`/#/jobs`、`/#/publish`、`/#/accounts`、`/#/materials`、`/#/inbox`、`/#/settings`）保留重定向，历史书签不会失效。
 
-任务库文件：`db/web_jobs.db`（含 `campaigns` 计划表与 `jobs.campaign_id` 关联）。互动库：`db/web_inbox.db`。
+任务库文件：`db/web_jobs.db`（含 `campaigns` 计划表与 `jobs.campaign_id` 关联）。互动库：`db/web_inbox.db`。帖子库：`db/web_posts.db`。
 
 计划状态由子任务推导：`queued → running → success | partial | failed | cancelled`；
 全失败时不落库（避免留下空计划），成功入队则返回计划 id，前端直接跳到计划详情。
@@ -99,6 +100,7 @@ npm run dev
 - `GET /api/campaigns?platform=&status=&limit=&offset=`（计划列表，含进度与各状态计数）
 - `GET /api/campaigns/{id}`（计划详情 + 子任务明细）
 - `POST /api/campaigns/{id}/cancel` · `POST /api/campaigns/{id}/retry`
+- `GET|POST /api/posts` · `GET|PUT|DELETE /api/posts/{id}` · `POST /api/posts/{id}/publish`（帖子库草稿；发布时按目标平台创建推广计划）
 - `GET /api/logs?limit=&offset=&action=&ok=`（写操作审计，自动记录，仅保留最近 5000 条）
 - `GET /api/media?kind=&q=&limit=&offset=`（素材按类型/文件名过滤与分页，`msg` 里带 `total`）
 - `GET /api/accounts?validate=false`

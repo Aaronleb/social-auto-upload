@@ -189,7 +189,7 @@ const isCollapse = ref(false)
 const apiOk = ref(false)
 const showMore = ref(false)
 const lastChannel = ref('summary')
-const appVersion = '0.4.0'
+const appVersion = '0.5.0'
 let timer = null
 
 const modules = [
@@ -203,7 +203,8 @@ const creativeLibs = [
   { key: 'all', title: '全部素材', icon: Grid },
   { key: 'video', title: '视频', icon: VideoCamera },
   { key: 'image', title: '图片', icon: Picture },
-  { key: 'file', title: '其他', icon: Files }
+  { key: 'file', title: '其他', icon: Files },
+  { key: 'posts', title: '帖子库', icon: Document }
 ]
 
 const manageItems = [
