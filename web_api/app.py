@@ -11,10 +11,12 @@ from fastapi.staticfiles import StaticFiles
 
 from conf import BASE_DIR
 from web_api.auth import auth_required, enforce_token_auth
-from web_api.routers import accounts, inbox, jobs, media, settings
+from web_api.routers import accounts, campaigns, inbox, jobs, logs, media, settings
 from web_api.schemas import ApiResponse
 from web_api.services.inbox_db import DB_PATH as INBOX_DB_PATH
+from web_api.services.campaign_db import init_db as init_campaign_db
 from web_api.services.inbox_db import init_db as init_inbox_db
+from web_api.services.log_db import init_db as init_log_db
 from web_api.services.jobs import job_store
 from web_api.services.job_db import DB_PATH
 
@@ -25,6 +27,8 @@ APP_VERSION = "0.4.0"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_inbox_db()
+    init_campaign_db()
+    init_log_db()
     job_store.start()
     yield
     await job_store.stop()
@@ -48,9 +52,36 @@ app.add_middleware(
 )
 app.middleware("http")(enforce_token_auth)
 
+
+@app.middleware("http")
+async def record_operation(request, call_next):
+    """记录写操作的审计日志（只记 POST/PUT/PATCH/DELETE）。"""
+    import time as _time
+
+    from web_api.services import log_db
+
+    start = _time.perf_counter()
+    response = await call_next(request)
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path.startswith("/api/"):
+        try:
+            action, target = log_db.describe(request.method, request.url.path)
+            log_db.insert_log(
+                method=request.method,
+                path=request.url.path,
+                action=action,
+                target=target,
+                status_code=response.status_code,
+                duration_ms=int((_time.perf_counter() - start) * 1000),
+            )
+        except Exception:  # 日志失败不能影响主流程
+            pass
+    return response
+
 app.include_router(accounts.router, prefix="/api")
 app.include_router(media.router, prefix="/api")
 app.include_router(jobs.router, prefix="/api")
+app.include_router(campaigns.router, prefix="/api")
+app.include_router(logs.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
 app.include_router(inbox.router, prefix="/api")
 

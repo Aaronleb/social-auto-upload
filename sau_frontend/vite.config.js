@@ -22,7 +22,8 @@ export default defineConfig({
     open: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:5409',
+        // 可用 SAU_API_TARGET 覆盖，便于在 5409 被占用时指向其他端口
+        target: process.env.SAU_API_TARGET || 'http://localhost:5409',
         changeOrigin: true
       }
     }

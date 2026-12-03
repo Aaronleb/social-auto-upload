@@ -1,5 +1,5 @@
 <template>
-  <div v-if="loading" class="state">
+  <div v-if="loading" class="state state-pad">
     <el-skeleton :rows="4" animated />
   </div>
   <el-alert
@@ -8,11 +8,13 @@
     type="error"
     show-icon
     :closable="false"
-    class="state"
+    class="state state-pad"
   />
-  <el-empty v-else-if="empty" :description="emptyText" class="state">
-    <slot name="empty-action" />
-  </el-empty>
+  <div v-else-if="empty" class="state">
+    <slot name="empty">
+      <el-empty :description="emptyText" />
+    </slot>
+  </div>
   <slot v-else />
 </template>
 
@@ -26,7 +28,7 @@ defineProps({
 </script>
 
 <style scoped>
-.state {
-  margin: 8px 0 12px;
+.state-pad {
+  margin: 12px 18px;
 }
 </style>

@@ -59,13 +59,29 @@ class JobStore:
             except asyncio.CancelledError:
                 pass
 
-    def list_jobs(self, limit: int = 50, status: str | None = None) -> list[dict]:
-        return job_db.list_jobs(limit=limit, status=status)
+    def list_jobs(
+        self,
+        limit: int = 50,
+        status: str | None = None,
+        platform: str | None = None,
+        offset: int = 0,
+        campaign_id: str | None = None,
+    ) -> list[dict]:
+        return job_db.list_jobs(
+            limit=limit,
+            status=status,
+            platform=platform,
+            offset=offset,
+            campaign_id=campaign_id,
+        )
+
+    def stats(self, platform: str | None = None) -> dict:
+        return job_db.job_stats(platform=platform)
 
     def get_job(self, job_id: str) -> dict | None:
         return job_db.get_job(job_id)
 
-    async def enqueue(self, payload: dict[str, Any]) -> dict:
+    async def enqueue(self, payload: dict[str, Any], campaign_id: str | None = None) -> dict:
         job_id = uuid.uuid4().hex
         now = datetime.now(timezone.utc).isoformat()
         job = {
@@ -76,6 +92,7 @@ class JobStore:
             "payload": payload,
             "result": None,
             "error": None,
+            "campaign_id": campaign_id,
         }
         async with self._lock:
             job_db.insert_job(job)

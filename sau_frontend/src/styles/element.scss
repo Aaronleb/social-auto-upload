@@ -1,0 +1,331 @@
+/* ============================================================
+   Element Plus 主题层 —— 把组件库对齐到 sau 设计令牌
+   只在全局生效，业务页面无需再写组件级颜色
+   ============================================================ */
+
+:root {
+  /* 主色阶 */
+  --el-color-primary: var(--sau-primary);
+  --el-color-primary-light-3: #57a49c;
+  --el-color-primary-light-5: #87bfb9;
+  --el-color-primary-light-7: #b7d9d5;
+  --el-color-primary-light-8: #cfe5e2;
+  --el-color-primary-light-9: var(--sau-primary-soft);
+  --el-color-primary-dark-2: var(--sau-primary-hover);
+
+  --el-color-success: var(--sau-success);
+  --el-color-success-light-9: var(--sau-success-soft);
+  --el-color-warning: var(--sau-warning);
+  --el-color-warning-light-9: var(--sau-warning-soft);
+  --el-color-danger: var(--sau-danger);
+  --el-color-danger-light-9: var(--sau-danger-soft);
+  --el-color-error: var(--sau-danger);
+  --el-color-info: var(--sau-info);
+  --el-color-info-light-9: var(--sau-info-soft);
+
+  /* 文本 */
+  --el-text-color-primary: var(--sau-text);
+  --el-text-color-regular: var(--sau-text-secondary);
+  --el-text-color-secondary: var(--sau-text-muted);
+  --el-text-color-placeholder: #98a2b3;
+
+  /* 边框 / 背景 */
+  --el-border-color: var(--sau-border);
+  --el-border-color-light: var(--sau-border-subtle);
+  --el-border-color-lighter: var(--sau-border-subtle);
+  --el-border-color-extra-light: var(--sau-border-subtle);
+  --el-border-color-darker: var(--sau-border-strong);
+  --el-fill-color-blank: var(--sau-surface);
+  --el-fill-color-light: var(--sau-surface-sunken);
+  --el-fill-color-lighter: var(--sau-surface-muted);
+  --el-bg-color: var(--sau-surface);
+  --el-bg-color-page: var(--sau-bg);
+  --el-bg-color-overlay: var(--sau-surface);
+
+  /* 圆角 / 字体 / 阴影 */
+  --el-border-radius-base: var(--sau-radius-md);
+  --el-border-radius-small: var(--sau-radius-sm);
+  --el-border-radius-round: var(--sau-radius-pill);
+  --el-font-size-base: var(--sau-fs-body);
+  --el-font-family: var(--sau-font-sans);
+  --el-box-shadow-light: var(--sau-shadow-sm);
+  --el-box-shadow: var(--sau-shadow-md);
+  --el-box-shadow-dark: var(--sau-shadow-lg);
+  --el-disabled-bg-color: var(--sau-surface-sunken);
+
+  /* 控件高度（密度化） */
+  --el-component-size: 32px;
+  --el-component-size-small: 28px;
+  --el-component-size-large: 38px;
+}
+
+/* ---------------- 按钮 ---------------- */
+.el-button {
+  font-weight: 500;
+  border-radius: var(--sau-radius-md);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.el-button:focus-visible {
+  box-shadow: var(--sau-focus-ring);
+}
+
+.el-button--primary {
+  box-shadow: 0 1px 2px rgba(15, 118, 110, 0.24);
+}
+
+.el-button--primary.is-plain,
+.el-button--primary.is-text,
+.el-button--primary.is-link {
+  box-shadow: none;
+}
+
+.el-button.is-link {
+  font-weight: 500;
+}
+
+.el-button + .el-button {
+  margin-left: 0;
+}
+
+.el-button-group > .el-button:first-child {
+  border-radius: var(--sau-radius-md) 0 0 var(--sau-radius-md);
+}
+
+.el-button-group > .el-button:last-child {
+  border-radius: 0 var(--sau-radius-md) var(--sau-radius-md) 0;
+}
+
+/* ---------------- 输入 / 选择 ---------------- */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: var(--sau-radius-md);
+  box-shadow: 0 0 0 1px var(--sau-border) inset;
+  transition: box-shadow 0.16s ease;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--sau-border-strong) inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--sau-primary) inset, var(--sau-focus-ring);
+}
+
+.el-form-item__label {
+  font-size: var(--sau-fs-body);
+  color: var(--sau-text-secondary);
+  font-weight: 500;
+  padding-bottom: 6px !important;
+}
+
+.el-form-item {
+  margin-bottom: 16px;
+}
+
+/* ---------------- 表格 ---------------- */
+.el-table {
+  --el-table-border-color: var(--sau-border-subtle);
+  --el-table-header-bg-color: var(--sau-surface-sunken);
+  --el-table-header-text-color: var(--sau-text-secondary);
+  --el-table-row-hover-bg-color: #f6fafa;
+  --el-table-text-color: var(--sau-text-secondary);
+  font-size: var(--sau-fs-body);
+  border-radius: var(--sau-radius-md);
+}
+
+.el-table th.el-table__cell {
+  font-weight: 600;
+  font-size: var(--sau-fs-sm);
+  letter-spacing: 0.01em;
+  background: var(--sau-surface-sunken);
+  height: 40px;
+}
+
+.el-table td.el-table__cell {
+  padding: 10px 0;
+}
+
+.el-table__inner-wrapper::before {
+  display: none;
+}
+
+.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell {
+  background-color: #f6fafa;
+}
+
+.el-table__empty-block {
+  background: var(--sau-surface);
+}
+
+/* ---------------- 标签 ---------------- */
+.el-tag {
+  border-radius: var(--sau-radius-sm);
+  font-weight: 500;
+  font-size: var(--sau-fs-sm);
+  border-color: transparent;
+}
+
+.el-tag--success {
+  --el-tag-bg-color: var(--sau-success-soft);
+  --el-tag-border-color: transparent;
+  --el-tag-text-color: var(--sau-success);
+}
+
+.el-tag--warning {
+  --el-tag-bg-color: var(--sau-warning-soft);
+  --el-tag-border-color: transparent;
+  --el-tag-text-color: var(--sau-warning);
+}
+
+.el-tag--danger {
+  --el-tag-bg-color: var(--sau-danger-soft);
+  --el-tag-border-color: transparent;
+  --el-tag-text-color: var(--sau-danger);
+}
+
+.el-tag--info {
+  --el-tag-bg-color: var(--sau-info-soft);
+  --el-tag-border-color: transparent;
+  --el-tag-text-color: var(--sau-info);
+}
+
+.el-tag--primary {
+  --el-tag-bg-color: var(--sau-primary-soft);
+  --el-tag-border-color: transparent;
+  --el-tag-text-color: var(--sau-primary);
+}
+
+/* ---------------- 卡片 ---------------- */
+.el-card {
+  border-radius: var(--sau-radius-lg);
+  border-color: var(--sau-border);
+  box-shadow: var(--sau-shadow-xs);
+}
+
+.el-card__header {
+  padding: 14px 18px;
+  border-bottom-color: var(--sau-border-subtle);
+  font-weight: 600;
+  font-size: var(--sau-fs-card-title);
+}
+
+.el-card__body {
+  padding: 18px;
+}
+
+/* ---------------- 分页 / 弹层 ---------------- */
+.el-pagination {
+  --el-pagination-button-bg-color: transparent;
+  font-weight: 500;
+}
+
+.el-pagination button,
+.el-pager li {
+  border-radius: var(--sau-radius-sm);
+}
+
+.el-dialog,
+.el-drawer {
+  border-radius: var(--sau-radius-lg);
+}
+
+.el-drawer {
+  border-radius: 0;
+}
+
+.el-dialog__header {
+  padding: 18px 20px 12px;
+  margin-right: 0;
+  border-bottom: 1px solid var(--sau-border-subtle);
+  font-weight: 600;
+}
+
+.el-dialog__body {
+  padding: 18px 20px;
+}
+
+.el-dialog__footer {
+  padding: 12px 20px 18px;
+  border-top: 1px solid var(--sau-border-subtle);
+}
+
+.el-drawer__header {
+  margin-bottom: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sau-border-subtle);
+  color: var(--sau-text);
+  font-weight: 600;
+}
+
+.el-drawer__body {
+  padding: 18px 20px;
+}
+
+/* ---------------- 提示 / 空状态 ---------------- */
+.el-alert {
+  border-radius: var(--sau-radius-md);
+  padding: 10px 14px;
+  align-items: flex-start;
+}
+
+.el-alert__title {
+  font-size: var(--sau-fs-body);
+  font-weight: 500;
+}
+
+.el-empty {
+  padding: 28px 0;
+}
+
+.el-empty__description p {
+  color: var(--sau-text-muted);
+  font-size: var(--sau-fs-body);
+}
+
+/* ---------------- 菜单 / 页签 / 面包屑 ---------------- */
+.el-menu {
+  border-right: none !important;
+}
+
+.el-breadcrumb {
+  font-size: var(--sau-fs-body);
+}
+
+.el-breadcrumb__inner,
+.el-breadcrumb__separator {
+  color: var(--sau-text-muted);
+  font-weight: 400;
+}
+
+.el-breadcrumb__item:last-child .el-breadcrumb__inner {
+  color: var(--sau-text);
+  font-weight: 500;
+}
+
+.el-tabs__item {
+  font-size: var(--sau-fs-body);
+  font-weight: 500;
+}
+
+.el-tabs__nav-wrap::after {
+  background-color: var(--sau-border-subtle);
+  height: 1px;
+}
+
+/* ---------------- 开关 / 进度 / 单选 ---------------- */
+.el-switch.is-checked .el-switch__core {
+  background-color: var(--sau-primary);
+  border-color: var(--sau-primary);
+}
+
+.el-radio-group .el-radio-button__inner {
+  border-color: var(--sau-border);
+  font-weight: 500;
+}

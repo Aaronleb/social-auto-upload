@@ -199,3 +199,6 @@ media/web_uploads/
 
 # 本地个人使用的浏览器自动化开发 Skill，不随开源仓库发布
 /skills/browser-automation-dev/
+
+# 本地 UI 走查截图
+.uishots/

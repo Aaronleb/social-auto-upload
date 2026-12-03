@@ -1,7 +1,7 @@
 """Media upload library endpoints."""
 from __future__ import annotations
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 
 from web_api.schemas import ApiResponse
@@ -12,8 +12,23 @@ router = APIRouter(prefix="/media", tags=["media"])
 
 
 @router.get("")
-async def list_media():
-    return ApiResponse(data=media_store.list_media())
+async def list_media(
+    kind: str | None = Query(None, description="video | image | file"),
+    q: str | None = Query(None, description="按文件名模糊搜索"),
+    limit: int | None = Query(None, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+):
+    items = media_store.list_media()
+    if kind:
+        items = [item for item in items if item.get("kind") == kind]
+    if q:
+        keyword = q.strip().lower()
+        items = [item for item in items if keyword in str(item.get("name", "")).lower()]
+    total = len(items)
+    items = items[offset:]
+    if limit:
+        items = items[:limit]
+    return ApiResponse(data=items, msg=f"total={total}")
 
 
 @router.post("")

@@ -1,129 +1,342 @@
+@use './reset.scss';
+@use './tokens.scss';
+@use './element.scss';
 @use './variables.scss' as *;
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap');
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* ============================================================
+   基础排版与应用外壳
+   ============================================================ */
 
 html,
 body,
 #app {
-  margin: 0;
-  min-height: 100%;
-  font-family: 'Outfit', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  color: $text;
-  background: $bg-page;
+  height: 100%;
+}
+
+body {
+  font-family: var(--sau-font-sans);
+  font-size: var(--sau-fs-body);
+  color: var(--sau-text);
+  background: var(--sau-bg);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
+.mono,
 code,
-.mono {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+kbd {
+  font-family: var(--sau-font-mono);
+  font-size: 0.95em;
 }
+
+::selection {
+  background: var(--sau-primary-soft-strong);
+  color: var(--sau-primary-active);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--sau-focus-ring);
+  border-radius: var(--sau-radius-sm);
+}
+
+/* 细滚动条，避免默认滚动条破坏密度 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cfd6de transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #cfd6de;
+  border-radius: var(--sau-radius-pill);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #b4bec9;
+  background-clip: content-box;
+}
+
+/* ============================================================
+   页面骨架 —— 所有业务页面共用
+   ============================================================ */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sau-space-4);
+  min-width: 0;
 }
 
 .page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--sau-space-4);
+  flex-wrap: wrap;
 
   h1 {
     margin: 0;
-    font-size: 22px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
+    font-size: var(--sau-fs-page-title);
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--sau-text);
   }
 
   .desc {
-    margin: 6px 0 0;
-    color: $text-muted;
-    font-size: 13px;
+    margin: 4px 0 0;
+    color: var(--sau-text-muted);
+    font-size: var(--sau-fs-sm);
+    line-height: 1.6;
+    max-width: 78ch;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--sau-space-2);
+    flex-wrap: wrap;
   }
 }
 
+/* 卡片面板 */
 .panel {
-  background: #fff;
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: $card-radius;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--sau-surface);
+  border: 1px solid var(--sau-border);
+  border-radius: var(--sau-radius-lg);
+  box-shadow: var(--sau-shadow-xs);
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sau-space-3);
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--sau-border-subtle);
+
+  h3 {
+    margin: 0;
+    font-size: var(--sau-fs-card-title);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .head-extra {
+    display: flex;
+    align-items: center;
+    gap: var(--sau-space-2);
+  }
+}
+
+/* 无边框的头部（旧页面还在用 panel-head + 无 border 的写法） */
+.panel-head.is-flush {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .panel-body {
   padding: 16px 18px;
 }
 
+.panel-body.is-tight {
+  padding: 8px 18px 12px;
+}
+
+.panel-body.is-flush {
+  padding: 0;
+}
+
+/* ============================================================
+   指标卡
+   ============================================================ */
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--sau-space-3);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+@media (max-width: 640px) {
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .stat-card {
   position: relative;
-  overflow: hidden;
-  padding: 18px;
-  background: linear-gradient(160deg, #fff 0%, #f8fafc 100%);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: $card-radius;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sau-space-3);
+  padding: 16px;
+  background: var(--sau-surface);
+  border: 1px solid var(--sau-border);
+  border-radius: var(--sau-radius-lg);
+  box-shadow: var(--sau-shadow-xs);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover {
+    border-color: var(--sau-primary-border);
+    box-shadow: var(--sau-shadow-sm);
+  }
+
+  .stat-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: var(--sau-radius-md);
+    display: grid;
+    place-items: center;
+    background: var(--sau-primary-soft);
+    color: var(--sau-primary);
+    font-size: 18px;
+  }
+
+  .stat-main {
+    min-width: 0;
+    flex: 1;
+  }
 
   .label {
-    color: $text-muted;
-    font-size: 13px;
+    color: var(--sau-text-muted);
+    font-size: var(--sau-fs-sm);
+    line-height: 1.4;
   }
 
   .value {
-    margin-top: 8px;
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+    margin-top: 2px;
+    font-size: var(--sau-fs-metric);
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--sau-text);
   }
 
   .hint {
-    margin-top: 8px;
-    color: $text-muted;
-    font-size: 12px;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    right: -20px;
-    bottom: -24px;
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(13, 148, 136, 0.18), transparent 70%);
+    margin-top: 6px;
+    color: var(--sau-text-muted);
+    font-size: var(--sau-fs-xs);
+    line-height: 1.5;
   }
 }
 
-.el-button--primary {
-  --el-button-bg-color: #{$primary};
-  --el-button-border-color: #{$primary};
-  --el-button-hover-bg-color: #{$primary-hover};
-  --el-button-hover-border-color: #{$primary-hover};
+/* ============================================================
+   通用小工具
+   ============================================================ */
+
+.muted {
+  color: var(--sau-text-muted);
+  font-size: var(--sau-fs-sm);
 }
 
-.el-tag--success {
-  --el-tag-bg-color: rgba(13, 148, 136, 0.1);
-  --el-tag-border-color: rgba(13, 148, 136, 0.25);
-  --el-tag-text-color: #0f766e;
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sau-space-2);
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sau-space-3);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sau-space-3);
+}
+
+.divider-x {
+  height: 1px;
+  background: var(--sau-border-subtle);
+  margin: var(--sau-space-3) 0;
+}
+
+.hint-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--sau-radius-md);
+  background: var(--sau-primary-soft);
+  border: 1px solid var(--sau-primary-border);
+  color: #14655f;
+  font-size: var(--sau-fs-sm);
+  line-height: 1.6;
+
+  .el-icon {
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+}
+
+.hint-banner.is-warning {
+  background: var(--sau-warning-soft);
+  border-color: #f3ddbb;
+  color: #8a4b09;
+}
+
+/* 表格里的次级说明文字 */
+.cell-sub {
+  color: var(--sau-text-muted);
+  font-size: var(--sau-fs-sm);
+}
+
+.path-text {
+  font-family: var(--sau-font-mono);
+  font-size: var(--sau-fs-sm);
+  color: var(--sau-text-secondary);
+  background: var(--sau-surface-sunken);
+  border-radius: var(--sau-radius-xs);
+  padding: 2px 6px;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* 进入动画（尊重 reduced motion） */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

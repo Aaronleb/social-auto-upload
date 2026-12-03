@@ -33,9 +33,17 @@ def init_db() -> None:
                     updated_at TEXT NOT NULL,
                     payload TEXT NOT NULL,
                     result TEXT,
-                    error TEXT
+                    error TEXT,
+                    campaign_id TEXT
                 )
                 """
+            )
+            # 老库补列（幂等）
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)")}
+            if "campaign_id" not in cols:
+                conn.execute("ALTER TABLE jobs ADD COLUMN campaign_id TEXT")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_jobs_campaign ON jobs(campaign_id)"
             )
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_jobs_created_at ON jobs(created_at DESC)"
@@ -63,6 +71,7 @@ def init_db() -> None:
 
 
 def _row_to_job(row: sqlite3.Row) -> dict[str, Any]:
+    keys = row.keys()
     return {
         "id": row["id"],
         "status": row["status"],
@@ -71,6 +80,7 @@ def _row_to_job(row: sqlite3.Row) -> dict[str, Any]:
         "payload": json.loads(row["payload"] or "{}"),
         "result": json.loads(row["result"]) if row["result"] else None,
         "error": row["error"],
+        "campaign_id": row["campaign_id"] if "campaign_id" in keys else None,
     }
 
 
@@ -80,8 +90,9 @@ def insert_job(job: dict[str, Any]) -> None:
         try:
             conn.execute(
                 """
-                INSERT INTO jobs (id, status, created_at, updated_at, payload, result, error)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO jobs
+                    (id, status, created_at, updated_at, payload, result, error, campaign_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job["id"],
@@ -91,6 +102,7 @@ def insert_job(job: dict[str, Any]) -> None:
                     json.dumps(job.get("payload") or {}, ensure_ascii=False),
                     json.dumps(job["result"], ensure_ascii=False) if job.get("result") is not None else None,
                     job.get("error"),
+                    job.get("campaign_id"),
                 ),
             )
             conn.commit()
@@ -160,23 +172,90 @@ def get_job(job_id: str) -> dict[str, Any] | None:
             conn.close()
 
 
-def list_jobs(limit: int = 50, status: str | None = None) -> list[dict[str, Any]]:
+def list_jobs(
+    limit: int = 50,
+    status: str | None = None,
+    platform: str | None = None,
+    offset: int = 0,
+    campaign_id: str | None = None,
+) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if status:
+        clauses.append("status = ?")
+        params.append(status)
+    if platform:
+        clauses.append("json_extract(payload, '$.platform') = ?")
+        params.append(platform)
+    if campaign_id:
+        clauses.append("campaign_id = ?")
+        params.append(campaign_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    params.extend([limit, offset])
+    sql = f"SELECT * FROM jobs {where} ORDER BY created_at DESC LIMIT ? OFFSET ?"
     with _LOCK:
         conn = _connect()
         try:
-            if status:
-                rows = conn.execute(
-                    "SELECT * FROM jobs WHERE status = ? ORDER BY created_at DESC LIMIT ?",
-                    (status, limit),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?",
-                    (limit,),
-                ).fetchall()
+            rows = conn.execute(sql, tuple(params)).fetchall()
             return [_row_to_job(row) for row in rows]
         finally:
             conn.close()
+
+
+def status_map_by_campaign(campaign_ids: list[str] | None = None) -> dict[str, dict[str, int]]:
+    """campaign_id → {status: count}，用于聚合计划进度。"""
+    sql = (
+        "SELECT campaign_id, status, COUNT(*) AS n FROM jobs "
+        "WHERE campaign_id IS NOT NULL"
+    )
+    params: tuple[Any, ...] = ()
+    if campaign_ids:
+        placeholders = ",".join("?" for _ in campaign_ids)
+        sql += f" AND campaign_id IN ({placeholders})"
+        params = tuple(campaign_ids)
+    sql += " GROUP BY campaign_id, status"
+    with _LOCK:
+        conn = _connect()
+        try:
+            rows = conn.execute(sql, params).fetchall()
+        finally:
+            conn.close()
+    out: dict[str, dict[str, int]] = {}
+    for row in rows:
+        out.setdefault(row["campaign_id"], {})[row["status"]] = int(row["n"])
+    return out
+
+
+def job_stats(platform: str | None = None) -> dict[str, Any]:
+    """按平台/状态聚合任务数，供渠道视图与汇总视图共用。"""
+    params: list[Any] = []
+    where = ""
+    if platform:
+        where = "WHERE json_extract(payload, '$.platform') = ?"
+        params.append(platform)
+    sql = (
+        "SELECT COALESCE(json_extract(payload, '$.platform'), 'unknown') AS platform, "
+        "status, COUNT(*) AS n FROM jobs "
+        f"{where} GROUP BY platform, status"
+    )
+    with _LOCK:
+        conn = _connect()
+        try:
+            rows = conn.execute(sql, tuple(params)).fetchall()
+        finally:
+            conn.close()
+
+    by_platform: dict[str, dict[str, Any]] = {}
+    by_status: dict[str, int] = {}
+    total = 0
+    for row in rows:
+        plat, st, n = row["platform"], row["status"], int(row["n"])
+        total += n
+        by_status[st] = by_status.get(st, 0) + n
+        bucket = by_platform.setdefault(plat, {"total": 0, "by_status": {}})
+        bucket["total"] += n
+        bucket["by_status"][st] = bucket["by_status"].get(st, 0) + n
+    return {"total": total, "by_status": by_status, "by_platform": by_platform}
 
 
 def list_queued_ids() -> list[str]:

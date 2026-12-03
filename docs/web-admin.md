@@ -9,7 +9,25 @@ cookies/{platform}_{account}.json
 已接入平台：抖音、快手、小红书、视频号、B 站、微博、百家号、支付宝生活号、虎扑。
 B 站登录需本机 CLI；其余支持网页扫码。发布中心可多选账号批量入队。历史 Flask `sau_backend.py` 不再作为入口。
 
-前端目录：`sau_frontend/`（Vue 3 + Element Plus，**Vben 风格布局**：侧栏 / 顶栏 / 页签 / 工作台）。官方完整 `vue-vben-admin` 单体仓库过重且脚手架易失败，因此采用同等信息架构与交互，而不是整仓嵌入。
+前端目录：`sau_frontend/`（Vue 3 + Element Plus，**Vben 风格布局**：侧栏 / 顶栏 / 页签 / 工作台）。官方完整 `vue-vben-admin` 单体仓库过重、且其 `@vben/*` 包未发布到 npm（只能整仓采用），因此本项目保留轻量栈，按同等信息架构与观感自行实现。
+
+### 前端设计规范
+
+视觉统一由 `src/styles/` 三件套决定，业务页面不再自定义颜色：
+
+| 文件 | 作用 |
+| --- | --- |
+| `tokens.scss` | 设计令牌（品牌色 / 语义色 / 中性色 / 圆角 / 阴影 / 间距 / 字号 / 层级） |
+| `element.scss` | 把 Element Plus CSS 变量映射到令牌（按钮、输入、表格、标签、弹窗、分页等） |
+| `index.scss` | 基础排版 + 页面骨架（`.page` / `.page-header` / `.panel` / `.stat-grid`）+ 工具类 |
+
+通用组件在 `src/components/`：`PageHeader.vue`（页头 + 操作区）、`SectionCard.vue`（带标题/图标的卡片）、`StatCard.vue`（指标卡）、`EmptyState.vue`（空状态）、`PageState.vue`（加载/错误/空/内容四态）。
+
+约定：页面用 `.page` 包裹 → `PageHeader` → `SectionCard`；新代码取色一律用 `var(--sau-*)`，禁止硬编码十六进制色值；交互元素 `<1024px` 自动收起侧栏。
+
+列表页能力：
+- **列设置**：`components/ColumnSettings.vue` + `composables/useColumns.js`，按 `storageKey` 持久化到 localStorage，`locked` 列不可隐藏（如「计划」「操作」）。已接入推广计划列表、任务队列。
+- **导出**：`utils/csv.js`（BOM，Excel 中文不乱码），计划列表 / 计划明细 / 任务队列均支持。
 
 ## 启动
 
@@ -37,26 +55,52 @@ npm run dev
 `localStorage`。账号名禁止空格与路径分隔符；上传单文件上限 512MB。Docker 映射端口前务必开启 Token，
 并为 `cookies/`、`db/`、`media/web_uploads/` 挂数据卷。
 
-## 页面
+## 页面（模块 → 渠道 → 维度）
 
-| 页面 | 说明 |
-| --- | --- |
-| 工作台 | 平台健康度、任务漏斗、快捷入口 |
-| 账号管理 | 平台筛选、SSE 扫码登录（B 站走 CLI）、校验/删除 |
-| 素材库 | 拖拽上传进度、卡片/列表、批量删除、选用到发布 |
-| 发布中心 | 平台卡片、多账号批量入队、动态扩展字段、入队前校验 |
-| 互动中心 | 本账号评论 / 私信只读同步与统一查看（Cookie + 浏览器拦截） |
-| 任务队列 | SQLite 持久化、状态筛选、详情时间线、复制 CLI |
-| 设置 | 路径 / 文档 / 平台能力一览 |
+顶部四个模块，左侧导航随模块切换，渠道是第一维度（对齐 Joywin 广告台的 `ads-manager/{channel}/{dimension}` 结构）：
 
-任务库文件：`db/web_jobs.db`。互动库：`db/web_inbox.db`。
+| 模块 | 路由 | 说明 |
+| --- | --- | --- |
+| 推广 · 汇总概览 | `/#/promotion/summary/overview` | 全渠道账号健康度、任务漏斗、快捷入口 |
+| 推广 · 渠道概览 | `/#/promotion/{channel}/overview` | 单渠道指标与最近任务 |
+| 推广 · 发布任务 | `/#/promotion/{channel}/campaign` | 该渠道的**推广计划**列表（进度条 / 状态筛选 / 取消 / 重试） |
+| 推广 · 计划详情 | `/#/promotion/{channel}/campaign/{id}` | 计划下的账号执行明细、失败原因、逐条重试 |
+| 推广 · 新建发布 | `/#/promotion/{channel}/campaign/create` | 渠道已锁定；多账号批量入队、扩展字段、入队前校验 |
+| 推广 · 作品 | `/#/promotion/{channel}/post` | 已成功发布的内容沉淀 |
+| 推广 · 账号 | `/#/promotion/{channel}/account` | 该渠道账号登录状态、扫码登录、校验/删除 |
+| 素材 | `/#/creatives/{all\|video\|image\|file}` | 拖拽上传、卡片/列表、批量删除、选用到发布 |
+| 管理 · 账号授权 | `/#/management/accounts` | 全渠道账号总表、批量校验、重新授权 |
+| 管理 · 任务队列 | `/#/management/jobs` | 跨渠道任务总表，集中排障 |
+| 管理 · 平台能力 | `/#/management/platforms` | 9 个渠道的登录方式/内容类型/扩展字段矩阵 |
+| 管理 · 操作日志 | `/#/management/logs` | 写操作审计（发布/取消/重试/账号/素材），按动作与结果筛选 |
+| 管理 · 设置 | `/#/management/settings` | API Token、路径与运行信息 |
+| 工具 · 互动中心 | `/#/tools/inbox` | 本账号评论 / 私信只读同步与统一查看 |
+| 关于 | `/#/about` | 目录结构、入口与文档 |
+
+`channel` 取值：`summary | douyin | xiaohongshu | tencent | kuaishou | bilibili | weibo | baijiahao | alipay | hupu`。
+左侧常驻「汇总 + 抖音 / 小红书 / 视频号 / 快手」，其余五个渠道收进「更多渠道」。
+
+旧路径（`/#/jobs`、`/#/publish`、`/#/accounts`、`/#/materials`、`/#/inbox`、`/#/settings`）保留重定向，历史书签不会失效。
+
+任务库文件：`db/web_jobs.db`（含 `campaigns` 计划表与 `jobs.campaign_id` 关联）。互动库：`db/web_inbox.db`。
+
+计划状态由子任务推导：`queued → running → success | partial | failed | cancelled`；
+全失败时不落库（避免留下空计划），成功入队则返回计划 id，前端直接跳到计划详情。
 
 互动中心能力对齐开源运营台（如 CreatorHub）的「本账号评论/私信聚合」模型，实现为本仓库独立代码：用已登录 Cookie 打开创作者后台，拦截评论/私信列表接口入库。抖音、小红书、视频号支持评论+私信；快手暂仅评论。当前只读，回复能力后续迭代。
 
 ## 主要 API
 
 - `GET /api/health`
-- `GET /api/accounts/platforms`
+- `GET /api/accounts/platforms`（渠道能力矩阵）
+- `GET /api/jobs?platform=&status=&limit=&offset=`（渠道化过滤）
+- `GET /api/jobs/stats?platform=`（按渠道聚合任务统计）
+- `POST /api/campaigns`（一次推广 = 多账号执行同一模板，自动逐账号入队）
+- `GET /api/campaigns?platform=&status=&limit=&offset=`（计划列表，含进度与各状态计数）
+- `GET /api/campaigns/{id}`（计划详情 + 子任务明细）
+- `POST /api/campaigns/{id}/cancel` · `POST /api/campaigns/{id}/retry`
+- `GET /api/logs?limit=&offset=&action=&ok=`（写操作审计，自动记录，仅保留最近 5000 条）
+- `GET /api/media?kind=&q=&limit=&offset=`（素材按类型/文件名过滤与分页，`msg` 里带 `total`）
 - `GET /api/accounts?validate=false`
 - `POST /api/accounts/check`
 - `DELETE /api/accounts/{platform}/{account}`

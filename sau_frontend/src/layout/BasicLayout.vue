@@ -1,5 +1,6 @@
 <template>
   <div class="layout" :class="{ collapsed: isCollapse }">
+    <!-- ============ 侧栏（随模块切换内容） ============ -->
     <aside class="sider">
       <div class="brand">
         <div class="mark">SAU</div>
@@ -8,58 +9,153 @@
           <span>多平台发布控制台</span>
         </div>
       </div>
-      <el-menu
-        :router="true"
-        :default-active="activeMenu"
-        :collapse="isCollapse"
-        class="menu"
-        background-color="transparent"
-        text-color="rgba(226,232,240,.78)"
-        active-text-color="#5eead4"
-      >
-        <el-menu-item v-for="item in menus" :key="item.path" :index="item.path">
-          <el-icon><component :is="item.icon" /></el-icon>
-          <template #title>{{ item.title }}</template>
-        </el-menu-item>
-      </el-menu>
-      <div v-show="!isCollapse" class="sider-foot mono">CLI 同源 · web_api</div>
+
+      <nav class="rail" aria-label="模块内导航">
+        <template v-if="activeModule === 'promotion'">
+          <p v-show="!isCollapse" class="rail-group">渠道</p>
+          <router-link
+            :to="`/promotion/summary/overview`"
+            class="rail-item"
+            :class="{ active: route.params.channel === 'summary' }"
+            :title="isCollapse ? '汇总' : undefined"
+          >
+            <span class="rail-mark summary">总</span>
+            <span v-show="!isCollapse" class="rail-label">汇总</span>
+          </router-link>
+
+          <router-link
+            v-for="c in primaryChannels"
+            :key="c.id"
+            :to="`/promotion/${c.id}/overview`"
+            class="rail-item"
+            :class="{ active: route.params.channel === c.id }"
+            :title="isCollapse ? c.name : undefined"
+          >
+            <span class="rail-mark" :style="{ background: c.color }">{{ c.short }}</span>
+            <span v-show="!isCollapse" class="rail-label">{{ c.name }}</span>
+          </router-link>
+
+          <button v-show="!isCollapse" type="button" class="rail-more" @click="showMore = !showMore">
+            <el-icon><component :is="showMore ? ArrowUp : ArrowDown" /></el-icon>
+            更多渠道
+            <span class="rail-count">{{ moreChannels.length }}</span>
+          </button>
+
+          <template v-if="showMore">
+            <router-link
+              v-for="c in moreChannels"
+              :key="c.id"
+              :to="`/promotion/${c.id}/overview`"
+              class="rail-item is-more"
+              :class="{ active: route.params.channel === c.id }"
+              :title="isCollapse ? c.name : undefined"
+            >
+              <span class="rail-mark" :style="{ background: c.color }">{{ c.short }}</span>
+              <span v-show="!isCollapse" class="rail-label">{{ c.name }}</span>
+            </router-link>
+          </template>
+        </template>
+
+        <template v-else-if="activeModule === 'creatives'">
+          <p v-show="!isCollapse" class="rail-group">素材库</p>
+          <router-link
+            v-for="lib in creativeLibs"
+            :key="lib.key"
+            :to="`/creatives/${lib.key}`"
+            class="rail-item"
+            :class="{ active: (route.params.lib || 'all') === lib.key }"
+            :title="isCollapse ? lib.title : undefined"
+          >
+            <el-icon class="rail-icon"><component :is="lib.icon" /></el-icon>
+            <span v-show="!isCollapse" class="rail-label">{{ lib.title }}</span>
+          </router-link>
+        </template>
+
+        <template v-else-if="activeModule === 'management'">
+          <p v-show="!isCollapse" class="rail-group">管理</p>
+          <router-link
+            v-for="item in manageItems"
+            :key="item.path"
+            :to="item.path"
+            class="rail-item"
+            :class="{ active: route.path === item.path }"
+            :title="isCollapse ? item.title : undefined"
+          >
+            <el-icon class="rail-icon"><component :is="item.icon" /></el-icon>
+            <span v-show="!isCollapse" class="rail-label">{{ item.title }}</span>
+          </router-link>
+        </template>
+
+        <template v-else>
+          <p v-show="!isCollapse" class="rail-group">工具</p>
+          <router-link
+            v-for="item in toolItems"
+            :key="item.path"
+            :to="item.path"
+            class="rail-item"
+            :class="{ active: route.path === item.path }"
+            :title="isCollapse ? item.title : undefined"
+          >
+            <el-icon class="rail-icon"><component :is="item.icon" /></el-icon>
+            <span v-show="!isCollapse" class="rail-label">{{ item.title }}</span>
+          </router-link>
+        </template>
+      </nav>
+
+      <div class="sider-foot">
+        <div class="api-state" :class="{ ok: apiOk }">
+          <i class="dot" />
+          <span v-show="!isCollapse">{{ apiOk ? 'API 在线' : 'API 离线' }}</span>
+        </div>
+        <span v-show="!isCollapse" class="ver mono">v{{ appVersion }}</span>
+      </div>
     </aside>
 
+    <!-- ============ 主区 ============ -->
     <section class="main">
       <header class="topbar">
-        <div class="left">
-          <button class="icon-btn" type="button" @click="isCollapse = !isCollapse">
-            <el-icon><Fold v-if="!isCollapse" /><Expand v-else /></el-icon>
+        <button
+          class="icon-btn"
+          type="button"
+          :aria-label="isCollapse ? '展开侧栏' : '收起侧栏'"
+          @click="isCollapse = !isCollapse"
+        >
+          <el-icon><Expand v-if="isCollapse" /><Fold v-else /></el-icon>
+        </button>
+
+        <nav class="modules" aria-label="顶部模块">
+          <router-link
+            v-for="m in modules"
+            :key="m.key"
+            :to="m.to()"
+            class="module-tab"
+            :class="{ active: activeModule === m.key }"
+          >
+            {{ m.title }}
+          </router-link>
+        </nav>
+
+        <div class="topbar-right">
+          <span class="status-chip" :class="{ off: !apiOk }">
+            <i class="dot" />
+            {{ apiOk ? '服务正常' : '服务离线' }}
+          </span>
+          <button class="icon-btn" type="button" aria-label="接口文档" title="接口文档" @click="openDocs">
+            <el-icon><Document /></el-icon>
           </button>
-          <el-breadcrumb separator="/">
-            <el-breadcrumb-item :to="{ path: '/' }">控制台</el-breadcrumb-item>
-            <el-breadcrumb-item>{{ currentTitle }}</el-breadcrumb-item>
-          </el-breadcrumb>
-        </div>
-        <div class="right">
-          <el-tag :type="apiOk ? 'success' : 'danger'" effect="plain" round size="small">
-            API {{ apiOk ? '在线' : '离线' }}
-          </el-tag>
-          <el-button text @click="openDocs">接口文档</el-button>
-          <el-button type="primary" plain size="small" @click="$router.push('/publish')">去发布</el-button>
+          <el-button type="primary" size="small" @click="goPublish">
+            <el-icon class="btn-icon"><Upload /></el-icon>
+            新建发布
+          </el-button>
         </div>
       </header>
 
-      <div class="tabs">
-        <button
-          v-for="tab in openTabs"
-          :key="tab.path"
-          class="tab"
-          :class="{ active: route.path === tab.path }"
-          type="button"
-          @click="$router.push(tab.path)"
-        >
-          {{ tab.title }}
-        </button>
-      </div>
-
       <main class="content">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <transition name="fade-slide" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </main>
     </section>
   </div>
@@ -67,54 +163,83 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
+  ArrowDown,
+  ArrowUp,
   ChatDotRound,
+  Document,
   Expand,
+  Files,
   Fold,
-  HomeFilled,
+  Grid,
   List,
   Picture,
+  Refresh,
+  Setting,
   Upload,
   User,
-  InfoFilled,
-  Setting
+  VideoCamera
 } from '@element-plus/icons-vue'
+import { moreChannels, primaryChannels } from '@/config/channels'
 
 const route = useRoute()
+const router = useRouter()
 const isCollapse = ref(false)
 const apiOk = ref(false)
+const showMore = ref(false)
+const lastChannel = ref('summary')
+const appVersion = '0.4.0'
 let timer = null
 
-const menus = [
-  { path: '/', title: '工作台', icon: HomeFilled },
-  { path: '/accounts', title: '账号管理', icon: User },
-  { path: '/materials', title: '素材库', icon: Picture },
-  { path: '/publish', title: '发布中心', icon: Upload },
-  { path: '/inbox', title: '互动中心', icon: ChatDotRound },
-  { path: '/jobs', title: '任务队列', icon: List },
-  { path: '/settings', title: '设置', icon: Setting },
-  { path: '/about', title: '关于', icon: InfoFilled }
+const modules = [
+  { key: 'promotion', title: '推广', to: () => `/promotion/${lastChannel.value}/overview` },
+  { key: 'creatives', title: '素材', to: () => '/creatives/all' },
+  { key: 'management', title: '管理', to: () => '/management/accounts' },
+  { key: 'tools', title: '工具', to: () => '/tools/inbox' }
 ]
 
-const openTabs = ref([
-  { path: '/', title: '工作台' }
-])
+const creativeLibs = [
+  { key: 'all', title: '全部素材', icon: Grid },
+  { key: 'video', title: '视频', icon: VideoCamera },
+  { key: 'image', title: '图片', icon: Picture },
+  { key: 'file', title: '其他', icon: Files }
+]
 
-const activeMenu = computed(() => route.path)
-const currentTitle = computed(() => menus.find((m) => m.path === route.path)?.title || '页面')
+const manageItems = [
+  { path: '/management/accounts', title: '账号授权', icon: User },
+  { path: '/management/jobs', title: '任务队列', icon: List },
+  { path: '/management/platforms', title: '平台能力', icon: Grid },
+  { path: '/management/logs', title: '操作日志', icon: Document },
+  { path: '/management/settings', title: '设置', icon: Setting }
+]
+
+const toolItems = [
+  { path: '/tools/inbox', title: '互动中心', icon: ChatDotRound }
+]
+
+const moduleOf = (path) => {
+  if (path.startsWith('/promotion')) return 'promotion'
+  if (path.startsWith('/creatives')) return 'creatives'
+  if (path.startsWith('/management')) return 'management'
+  if (path.startsWith('/tools')) return 'tools'
+  return 'management'
+}
+
+const activeModule = computed(() => moduleOf(route.path))
 
 watch(
-  () => route.path,
-  (path) => {
-    const item = menus.find((m) => m.path === path)
-    if (!item) return
-    if (!openTabs.value.some((t) => t.path === path)) {
-      openTabs.value.push({ path: item.path, title: item.title })
+  () => route.params.channel,
+  (ch) => {
+    if (ch && ch !== 'summary') {
+      lastChannel.value = String(ch)
+      if (moreChannels.some((c) => c.id === ch)) showMore.value = true
     }
   },
   { immediate: true }
 )
+
+const goPublish = () => router.push(`/promotion/${lastChannel.value}/campaign/create`)
 
 const checkApi = async () => {
   try {
@@ -127,176 +252,397 @@ const checkApi = async () => {
 }
 
 const openDocs = () => {
-  window.open('http://127.0.0.1:5409/docs', '_blank')
+  window.open(`${location.protocol}//${location.hostname}:5409/docs`, '_blank')
+}
+
+function syncCollapseWithViewport() {
+  if (window.innerWidth < 1024) isCollapse.value = true
 }
 
 onMounted(() => {
   checkApi()
-  timer = setInterval(checkApi, 8000)
+  timer = setInterval(checkApi, 15000)
+  syncCollapseWithViewport()
+  window.addEventListener('resize', syncCollapseWithViewport)
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
+  window.removeEventListener('resize', syncCollapseWithViewport)
 })
 </script>
 
 <style scoped lang="scss">
-@use '@/styles/variables.scss' as *;
-
 .layout {
   display: grid;
-  grid-template-columns: $sidebar-width 1fr;
-  min-height: 100vh;
+  grid-template-columns: 224px minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
   transition: grid-template-columns 0.2s ease;
 
   &.collapsed {
-    grid-template-columns: $sidebar-collapsed 1fr;
+    grid-template-columns: 64px minmax(0, 1fr);
   }
 }
 
+/* ---------------- 侧栏 ---------------- */
 .sider {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  color: var(--sau-sider-text);
   background:
-    radial-gradient(1200px 400px at 0% 0%, rgba(13, 148, 136, 0.22), transparent 55%),
-    linear-gradient(180deg, $sidebar-bg 0%, $sidebar-bg-deep 100%);
-  color: #e2e8f0;
-  border-right: 1px solid rgba(148, 163, 184, 0.08);
+    radial-gradient(520px 180px at 8% -4%, rgba(20, 184, 166, 0.16), transparent 70%),
+    linear-gradient(180deg, var(--sau-sider-bg) 0%, var(--sau-sider-bg-deep) 100%);
+  border-right: 1px solid var(--sau-sider-border);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: $header-height;
+  gap: 10px;
+  height: var(--sau-header-height);
   padding: 0 16px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--sau-sider-border);
 }
 
 .mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--sau-radius-md);
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  color: #042f2e;
+  color: #062a27;
   background: linear-gradient(135deg, #5eead4, #14b8a6);
-  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.32);
 }
 
 .brand-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  line-height: 1.3;
 
   strong {
-    font-size: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sau-sider-text-strong);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   span {
-    font-size: 11px;
-    color: rgba(148, 163, 184, 0.9);
+    font-size: 10px;
+    color: var(--sau-sider-group);
+    white-space: nowrap;
   }
 }
 
-.menu {
-  border-right: none;
-  padding: 12px 8px;
+.rail {
   flex: 1;
+  overflow-y: auto;
+  padding: 10px 10px 12px;
+}
 
-  :deep(.el-menu-item) {
-    border-radius: 10px;
-    margin-bottom: 4px;
-    height: 44px;
+.rail-group {
+  margin: 6px 0 8px;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sau-sider-group);
+}
 
-    &.is-active {
-      background: rgba(13, 148, 136, 0.18) !important;
+.rail-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 9px;
+  margin-bottom: 2px;
+  border-radius: var(--sau-radius-md);
+  color: var(--sau-sider-text);
+  font-size: var(--sau-fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    background: var(--sau-sider-hover);
+    color: var(--sau-sider-text-strong);
+  }
+
+  &.active {
+    background: var(--sau-sider-active-bg);
+    color: var(--sau-sider-text-strong);
+
+    .rail-mark {
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.24);
     }
 
-    &:hover {
-      background: rgba(148, 163, 184, 0.08) !important;
+    .rail-icon {
+      color: var(--sau-sider-accent);
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 16px;
+      border-radius: 0 3px 3px 0;
+      background: var(--sau-sider-accent);
     }
   }
+
+  &.is-more {
+    opacity: 0.92;
+  }
+}
+
+.rail-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--sau-radius-sm);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  background: #334155;
+}
+
+.rail-mark.summary {
+  background: var(--sau-primary);
+}
+
+.rail-icon {
+  font-size: 15px;
+  color: var(--sau-sider-icon);
+  flex-shrink: 0;
+  transition: color 0.16s ease;
+}
+
+.rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rail-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  margin: 6px 0 4px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--sau-radius-md);
+  background: transparent;
+  color: var(--sau-sider-group);
+  font-size: var(--sau-fs-sm);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    background: var(--sau-sider-hover);
+    color: var(--sau-sider-text);
+  }
+
+  .el-icon {
+    font-size: 11px;
+  }
+}
+
+.rail-count {
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: var(--sau-radius-pill);
+  background: rgba(148, 190, 185, 0.16);
+  font-size: 10px;
 }
 
 .sider-foot {
-  padding: 12px 16px 18px;
-  font-size: 11px;
-  color: rgba(148, 163, 184, 0.7);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--sau-sider-border);
+  font-size: var(--sau-fs-xs);
 }
 
+.api-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(226, 238, 236, 0.62);
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #94a3b8;
+  }
+
+  &.ok {
+    color: #7fe9d8;
+
+    .dot {
+      background: #2dd4bf;
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16);
+    }
+  }
+}
+
+.ver {
+  color: rgba(226, 238, 236, 0.34);
+  font-size: 10px;
+}
+
+/* ---------------- 主区 ---------------- */
 .main {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background:
-    linear-gradient(180deg, rgba(13, 148, 136, 0.05), transparent 180px),
-    $bg-page;
+  height: 100vh;
+  background: var(--sau-bg);
 }
 
 .topbar {
-  height: $header-height;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 18px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-}
-
-.left,
-.right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  gap: 10px;
+  height: var(--sau-header-height);
+  padding: 0 16px 0 12px;
+  flex-shrink: 0;
+  background: var(--sau-surface);
+  border-bottom: 1px solid var(--sau-border);
 }
 
 .icon-btn {
-  border: 0;
-  background: transparent;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  cursor: pointer;
   display: grid;
   place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: var(--sau-radius-md);
+  background: transparent;
+  color: var(--sau-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
 
   &:hover {
-    background: rgba(15, 23, 42, 0.05);
+    background: var(--sau-surface-sunken);
+    color: var(--sau-text);
+  }
+
+  .el-icon {
+    font-size: 16px;
   }
 }
 
-.tabs {
+.modules {
   display: flex;
-  gap: 6px;
-  padding: 10px 18px 0;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-.tab {
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: #fff;
-  color: $text-muted;
-  border-radius: 999px;
+.module-tab {
+  position: relative;
   padding: 6px 12px;
-  font-size: 12px;
-  cursor: pointer;
+  border-radius: var(--sau-radius-md);
+  color: var(--sau-text-secondary);
+  font-size: var(--sau-fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.16s ease, background-color 0.16s ease;
+
+  &:hover {
+    color: var(--sau-text);
+    background: var(--sau-surface-sunken);
+  }
 
   &.active {
-    color: #0f766e;
-    border-color: rgba(13, 148, 136, 0.35);
-    background: rgba(13, 148, 136, 0.08);
-    font-weight: 600;
+    color: var(--sau-primary);
+    background: var(--sau-primary-soft);
   }
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--sau-radius-pill);
+  background: var(--sau-success-soft);
+  color: var(--sau-success);
+  font-size: var(--sau-fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.off {
+    background: var(--sau-danger-soft);
+    color: var(--sau-danger);
+  }
+}
+
+.btn-icon {
+  margin-right: 4px;
+  font-size: 14px;
+}
+
+/* ---------------- 内容区 ---------------- */
 .content {
-  padding: 16px 18px 24px;
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  padding: var(--sau-content-pad-y) var(--sau-content-pad-x) 28px;
+}
+
+@media (max-width: 1024px) {
+  .content {
+    padding: 14px 14px 24px;
+  }
+
+  .status-chip {
+    display: none;
+  }
 }
 </style>

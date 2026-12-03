@@ -1,10 +1,17 @@
 import { http } from '@/utils/request'
 
 export const jobsApi = {
-  list(limit = 50, status) {
+  list(limit = 50, status, platform) {
     const params = { limit }
     if (status) params.status = status
+    if (platform) params.platform = platform
     return http.get('/jobs', params)
+  },
+
+  stats(platform) {
+    const params = {}
+    if (platform) params.platform = platform
+    return http.get('/jobs/stats', params)
   },
 
   get(jobId) {

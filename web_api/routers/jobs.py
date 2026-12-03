@@ -40,8 +40,17 @@ def _resolve_accounts(body: PublishJobRequest) -> list[str]:
 async def list_jobs(
     limit: int = Query(50, ge=1, le=200),
     status: str | None = Query(None),
+    platform: str | None = Query(None),
+    offset: int = Query(0, ge=0),
 ):
-    return ApiResponse(data=job_store.list_jobs(limit=limit, status=status))
+    return ApiResponse(
+        data=job_store.list_jobs(limit=limit, status=status, platform=platform, offset=offset)
+    )
+
+
+@router.get("/stats")
+async def job_stats(platform: str | None = Query(None)):
+    return ApiResponse(data=job_store.stats(platform=platform))
 
 
 @router.get("/{job_id}")
