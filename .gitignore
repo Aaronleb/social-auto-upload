@@ -188,6 +188,8 @@ db/database.db
 db/web_jobs.db
 db/web_inbox.db
 db/web_inbox.db-*
+db/web_posts.db
+db/web_posts.db-*
 
 # 临时文件夹
 cookiesFile
