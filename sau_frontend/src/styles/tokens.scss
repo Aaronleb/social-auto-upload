@@ -77,22 +77,22 @@
   /* ---------- 结构尺寸 ---------- */
   --sau-sider-width: 232px;
   --sau-sider-collapsed: 64px;
-  --sau-header-height: 56px;
-  --sau-tabs-height: 40px;
-  --sau-content-pad-x: 20px;
-  --sau-content-pad-y: 16px;
+  --sau-header-height: 44px;
+  --sau-tabs-height: 32px;
+  --sau-content-pad-x: 14px;
+  --sau-content-pad-y: 10px;
 
   /* ---------- 排版 ---------- */
   --sau-font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
   --sau-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --sau-fs-page-title: 20px;
-  --sau-fs-card-title: 14px;
+  --sau-fs-page-title: 16px;
+  --sau-fs-card-title: 13px;
   --sau-fs-body: 13px;
   --sau-fs-sm: 12px;
   --sau-fs-xs: 11px;
-  --sau-fs-metric: 26px;
+  --sau-fs-metric: 22px;
 
   /* ---------- 层级 ---------- */
   --sau-z-sticky: 100;

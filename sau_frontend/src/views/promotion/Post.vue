@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <PageHeader :title="pageTitle" desc="已成功发布的内容；点击可跳转任务详情">
+    <PageHeader title="已发布" desc="只看已经发出去的帖子">
       <template #actions>
         <el-button :loading="loading" @click="load">
           <el-icon class="btn-icon"><Refresh /></el-icon>
@@ -9,74 +9,75 @@
       </template>
     </PageHeader>
 
-    <SectionCard title="作品" :icon="Picture" :padded="false">
+    <SectionCard title="帖子" :padded="false">
       <template #extra>
-        <span class="cell-sub">共 {{ posts.length }} 条</span>
+        <span class="cell-sub">{{ rows.length }} 条</span>
       </template>
 
-      <PageState :loading="loading && !posts.length" :empty="!posts.length">
+      <PageState :loading="loading && !rows.length" :empty="!rows.length">
         <template #empty>
-          <EmptyState
-            title="还没有已发布的作品"
-            desc="发布任务成功执行后，会在这里沉淀成作品记录"
-            :icon="Picture"
-          >
+          <EmptyState title="还没有已发布的帖子" desc="发布成功后，标题会出现在这里" :icon="Picture">
             <template #action>
               <el-button type="primary" size="small" @click="goCreate">去发布</el-button>
             </template>
           </EmptyState>
         </template>
 
-        <el-table :data="posts">
-          <el-table-column label="标题" min-width="220" show-overflow-tooltip>
+        <el-table :data="rows">
+          <el-table-column v-if="!platform" label="平台" width="110">
+            <template #default="{ row }">{{ row.platform ? channelName(row.platform) : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="标题" min-width="280" show-overflow-tooltip>
             <template #default="{ row }">
-              <span class="post-title">{{ row.payload?.title || '-' }}</span>
+              <span class="post-title">{{ row.title }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="账号" width="150">
-            <template #default="{ row }">
-              <span class="cell-sub">{{ row.payload?.account || '-' }}</span>
-            </template>
+          <el-table-column label="点赞" width="100" align="right">
+            <template #default="{ row }">{{ formatCount(row.likes) }}</template>
           </el-table-column>
-          <el-table-column label="类型" width="110">
-            <template #default="{ row }">
-              <el-tag size="small" effect="plain" type="info">{{ actionLabel(row.payload?.action) }}</el-tag>
-            </template>
+          <el-table-column label="评论" width="100" align="right">
+            <template #default="{ row }">{{ formatCount(row.comments) }}</template>
           </el-table-column>
-          <el-table-column label="发布时间" width="150">
-            <template #default="{ row }">
-              <span class="cell-sub">{{ shortTime(row.updated_at || row.created_at) }}</span>
-            </template>
+          <el-table-column label="转发" width="100" align="right">
+            <template #default="{ row }">{{ formatCount(row.shares) }}</template>
           </el-table-column>
-          <el-table-column label="链接" width="110">
+          <el-table-column label="操作" width="120" fixed="right">
             <template #default="{ row }">
-              <el-link
-                v-if="postLink(row)"
-                type="primary"
-                :href="postLink(row)"
-                target="_blank"
-                underline="never"
-              >
-                查看
-              </el-link>
-              <span v-else class="cell-sub">-</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="110" fixed="right">
-            <template #default="{ row }">
-              <el-button link type="primary" size="small" @click="goDetail(row)">任务详情</el-button>
+              <el-button link type="primary" @click="openComments(row)">查看评论</el-button>
             </template>
           </el-table-column>
         </el-table>
       </PageState>
     </SectionCard>
+
+    <el-drawer v-model="drawerOpen" :title="active?.title || '评论'" size="420px">
+      <p v-if="active" class="drawer-meta">{{ formatCount(active.comments) }} 条评论</p>
+      <EmptyState
+        v-if="active && !active.commentList.length"
+        title="还没有这条帖子的评论"
+        desc="到互动中心同步评论后，可以在这里查看"
+        :icon="ChatDotRound"
+      >
+        <template #action>
+          <el-button size="small" @click="goInbox">打开互动中心</el-button>
+        </template>
+      </EmptyState>
+      <ul v-else class="comment-list">
+        <li v-for="item in active?.commentList || []" :key="item.id || item.content">
+          <strong>{{ item.author || '用户' }}</strong>
+          <p>{{ item.content || '（无文字）' }}</p>
+        </li>
+      </ul>
+    </el-drawer>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Picture, Refresh } from '@element-plus/icons-vue'
+import { ChatDotRound, Picture, Refresh } from '@element-plus/icons-vue'
+import { captureApi } from '@/api/capture'
+import { inboxApi } from '@/api/inbox'
 import { jobsApi } from '@/api/jobs'
 import { channelName, isSummary } from '@/config/channels'
 import PageHeader from '@/components/PageHeader.vue'
@@ -87,38 +88,73 @@ import PageState from '@/components/PageState.vue'
 const route = useRoute()
 const router = useRouter()
 const jobs = ref([])
+const captures = ref([])
+const inboxComments = ref([])
 const loading = ref(false)
+const drawerOpen = ref(false)
+const active = ref(null)
 
 const platform = computed(() => (isSummary(route.params.channel) ? '' : String(route.params.channel)))
-const pageTitle = computed(() => (platform.value ? '作品' : '全部作品'))
-const posts = computed(() => jobs.value.filter((j) => j.status === 'success'))
 
-const ACTIONS = { 'upload-video': '视频发布', 'upload-note': '图文发布' }
-const actionLabel = (a) => ACTIONS[a] || a || '-'
+const compact = (value) => String(value || '').replace(/\s+/g, '').toLowerCase()
 
-const postLink = (row) => row.result?.url || row.result?.link || row.result?.post_url || ''
+const rows = computed(() => {
+  const byTitle = new Map()
+  for (const item of captures.value) {
+    const key = compact(item.title)
+    if (!key) continue
+    const prev = byTitle.get(key)
+    if (!prev || Number(item.liked_count || 0) > Number(prev.liked_count || 0)) byTitle.set(key, item)
+  }
+  return jobs.value
+    .filter((job) => job.status === 'success')
+    .map((job) => {
+      const title = job.payload?.title || '无标题'
+      const metric = byTitle.get(compact(title))
+      const commentList = inboxComments.value.filter((item) => {
+        if (platform.value && item.platform !== platform.value) return false
+        const source = compact(item.source_title)
+        return source && source === compact(title)
+      })
+      const capturedComments = Number(metric?.comment_count || 0)
+      return {
+        id: job.id,
+        platform: job.payload?.platform || job.platform || '',
+        title,
+        likes: metric ? Number(metric.liked_count || 0) : null,
+        comments: Math.max(capturedComments, commentList.length) || (metric ? capturedComments : null),
+        shares: metric ? Number(metric.share_count || 0) : null,
+        commentList
+      }
+    })
+})
 
-const shortTime = (t) => {
-  if (!t) return '-'
-  const d = new Date(t)
-  if (Number.isNaN(d.getTime())) return String(t)
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
+const formatCount = (value) => (value === null || value === undefined ? '—' : value)
 
 const load = async () => {
   loading.value = true
   try {
-    const res = await jobsApi.list(200, null, platform.value || undefined)
-    jobs.value = res.data || []
+    const params = platform.value ? { platform: platform.value, limit: 200 } : { limit: 200 }
+    const [jobRes, captureRes, commentRes] = await Promise.all([
+      jobsApi.list(200, null, platform.value || undefined),
+      captureApi.items(params).catch(() => ({ data: [] })),
+      inboxApi.comments({ platform: platform.value || undefined, limit: 200 }).catch(() => ({ data: [] }))
+    ])
+    jobs.value = jobRes.data || []
+    captures.value = captureRes.data || []
+    inboxComments.value = commentRes.data || []
   } finally {
     loading.value = false
   }
 }
 
+const openComments = (row) => {
+  active.value = row
+  drawerOpen.value = true
+}
+
 const goCreate = () => router.push(`/promotion/${route.params.channel}/campaign/create`)
-const goDetail = (row) =>
-  router.push({ path: `/management/jobs`, query: { id: row.id } })
+const goInbox = () => router.push('/tools/inbox')
 
 watch(platform, load)
 onMounted(load)
@@ -127,11 +163,37 @@ onMounted(load)
 <style scoped>
 .btn-icon {
   margin-right: 4px;
-  font-size: 14px;
 }
 
 .post-title {
   font-weight: 500;
   color: var(--sau-text);
+}
+
+.drawer-meta {
+  margin: 0 0 12px;
+  color: var(--sau-text-muted);
+  font-size: var(--sau-fs-sm);
+}
+
+.comment-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sau-border);
+}
+
+.comment-list strong {
+  font-size: var(--sau-fs-sm);
+}
+
+.comment-list p {
+  margin: 4px 0 0;
+  color: var(--sau-text);
+  line-height: 1.5;
 }
 </style>

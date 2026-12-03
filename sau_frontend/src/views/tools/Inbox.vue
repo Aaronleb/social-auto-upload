@@ -225,6 +225,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   Bell,
@@ -243,6 +244,8 @@ import StatCard from '@/components/StatCard.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 
+const route = useRoute()
+const router = useRouter()
 const loading = ref(false)
 const syncingComments = ref(false)
 const syncingDms = ref(false)
@@ -405,6 +408,27 @@ const selectConversation = async (row) => {
 }
 
 watch(
+  () => route.query.platform,
+  (val) => {
+    const next = typeof val === 'string' ? val : ''
+    if (filters.platform !== next) filters.platform = next
+  },
+  { immediate: true }
+)
+
+watch(
+  () => filters.platform,
+  (val) => {
+    const current = typeof route.query.platform === 'string' ? route.query.platform : ''
+    if (current === val) return
+    const query = { ...route.query }
+    if (val) query.platform = val
+    else delete query.platform
+    router.replace({ path: '/tools/inbox', query })
+  }
+)
+
+watch(
   () => [filters.platform, filters.account],
   async () => {
     activeConv.value = null
@@ -549,7 +573,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px;
+  padding: 10px 12px;
   max-height: 460px;
   overflow: auto;
 }

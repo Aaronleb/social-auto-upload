@@ -23,6 +23,17 @@ class InboxSyncRequest(BaseModel):
     headless: bool = True
 
 
+class ScheduleUpsertRequest(BaseModel):
+    platform: str
+    account: str
+    interval_minutes: int = Field(60, ge=15, le=1440)
+    pull_metrics: bool = True
+    pull_comments: bool = False
+    pull_messages: bool = False
+    headless: bool = True
+    enabled: bool = True
+
+
 class PublishJobRequest(BaseModel):
     platform: str
     action: Literal["upload-video", "upload-note"] = "upload-video"
@@ -89,3 +100,33 @@ class PostDraftRequest(BaseModel):
 
 class PostPublishRequest(BaseModel):
     check_cookie: bool = True
+
+
+class MailSettingsUpdate(BaseModel):
+    enabled: bool = False
+    hour: int = Field(8, ge=0, le=23)
+    minute: int = Field(0, ge=0, le=59)
+    smtp_host: str = ""
+    smtp_port: int = Field(465, ge=1, le=65535)
+    security: Literal["ssl", "starttls", "none"] = "ssl"
+    username: str = ""
+    password: str = ""
+    from_addr: str = ""
+    to_addrs: str = ""
+
+
+class XhsNoteSyncRequest(BaseModel):
+    account: str
+    profile: str
+    headless: bool = True
+
+
+class CaptureSyncRequest(BaseModel):
+    platform: str
+    account: str
+    profile: str = ""
+    headless: bool = True
+    min_liked: int | None = Field(None, ge=0, le=100_000_000)
+    posted_from: str = ""
+    posted_to: str = ""
+

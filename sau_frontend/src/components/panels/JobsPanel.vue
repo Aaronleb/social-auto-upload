@@ -466,7 +466,7 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 18px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--sau-border-subtle);
 }
 
@@ -481,8 +481,8 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px 0 12px;
+  height: 24px;
+  padding: 0 8px;
   border: 1px solid var(--sau-border);
   border-radius: var(--sau-radius-pill);
   background: var(--sau-surface);

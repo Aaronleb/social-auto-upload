@@ -1,6 +1,6 @@
 <template>
   <div class="layout" :class="{ collapsed: isCollapse }">
-    <!-- ============ 侧栏（随模块切换内容） ============ -->
+    <!-- ============ 侧栏：六个功能模块 ============ -->
     <aside class="sider">
       <div class="brand">
         <div class="mark">SAU</div>
@@ -10,96 +10,22 @@
         </div>
       </div>
 
-      <nav class="rail" aria-label="模块内导航">
-        <template v-if="activeModule === 'promotion'">
-          <p v-show="!isCollapse" class="rail-group">渠道</p>
-          <router-link
-            :to="`/promotion/summary/overview`"
-            class="rail-item"
-            :class="{ active: route.params.channel === 'summary' }"
-            :title="isCollapse ? '汇总' : undefined"
-          >
-            <span class="rail-mark summary">总</span>
-            <span v-show="!isCollapse" class="rail-label">汇总</span>
-          </router-link>
-
-          <router-link
-            v-for="c in primaryChannels"
-            :key="c.id"
-            :to="`/promotion/${c.id}/overview`"
-            class="rail-item"
-            :class="{ active: route.params.channel === c.id }"
-            :title="isCollapse ? c.name : undefined"
-          >
-            <span class="rail-mark" :style="{ background: c.color }">{{ c.short }}</span>
-            <span v-show="!isCollapse" class="rail-label">{{ c.name }}</span>
-          </router-link>
-
-          <button v-show="!isCollapse" type="button" class="rail-more" @click="showMore = !showMore">
-            <el-icon><component :is="showMore ? ArrowUp : ArrowDown" /></el-icon>
-            更多渠道
-            <span class="rail-count">{{ moreChannels.length }}</span>
-          </button>
-
-          <template v-if="showMore">
-            <router-link
-              v-for="c in moreChannels"
-              :key="c.id"
-              :to="`/promotion/${c.id}/overview`"
-              class="rail-item is-more"
-              :class="{ active: route.params.channel === c.id }"
-              :title="isCollapse ? c.name : undefined"
-            >
-              <span class="rail-mark" :style="{ background: c.color }">{{ c.short }}</span>
-              <span v-show="!isCollapse" class="rail-label">{{ c.name }}</span>
-            </router-link>
-          </template>
-        </template>
-
-        <template v-else-if="activeModule === 'creatives'">
-          <p v-show="!isCollapse" class="rail-group">素材库</p>
-          <router-link
-            v-for="lib in creativeLibs"
-            :key="lib.key"
-            :to="`/creatives/${lib.key}`"
-            class="rail-item"
-            :class="{ active: (route.params.lib || 'all') === lib.key }"
-            :title="isCollapse ? lib.title : undefined"
-          >
-            <el-icon class="rail-icon"><component :is="lib.icon" /></el-icon>
-            <span v-show="!isCollapse" class="rail-label">{{ lib.title }}</span>
-          </router-link>
-        </template>
-
-        <template v-else-if="activeModule === 'management'">
-          <p v-show="!isCollapse" class="rail-group">管理</p>
-          <router-link
-            v-for="item in manageItems"
-            :key="item.path"
-            :to="item.path"
-            class="rail-item"
-            :class="{ active: route.path === item.path }"
-            :title="isCollapse ? item.title : undefined"
-          >
-            <el-icon class="rail-icon"><component :is="item.icon" /></el-icon>
-            <span v-show="!isCollapse" class="rail-label">{{ item.title }}</span>
-          </router-link>
-        </template>
-
-        <template v-else>
-          <p v-show="!isCollapse" class="rail-group">工具</p>
-          <router-link
-            v-for="item in toolItems"
-            :key="item.path"
-            :to="item.path"
-            class="rail-item"
-            :class="{ active: route.path === item.path }"
-            :title="isCollapse ? item.title : undefined"
-          >
-            <el-icon class="rail-icon"><component :is="item.icon" /></el-icon>
-            <span v-show="!isCollapse" class="rail-label">{{ item.title }}</span>
-          </router-link>
-        </template>
+      <nav class="rail" :aria-label="sideNav.label || '侧栏'">
+        <p v-show="!isCollapse && sideNav.label" class="rail-group">{{ sideNav.label }}</p>
+        <router-link
+          v-for="item in sideNav.items"
+          :key="item.title"
+          :to="item.to"
+          class="rail-item"
+          :class="{ active: item.active }"
+          :title="isCollapse ? item.title : undefined"
+        >
+          <span v-if="item.mark" class="rail-mark" :style="item.color ? { background: item.color } : undefined">
+            {{ item.mark }}
+          </span>
+          <el-icon v-else class="rail-icon"><component :is="item.icon" /></el-icon>
+          <span v-show="!isCollapse" class="rail-label">{{ item.title }}</span>
+        </router-link>
       </nav>
 
       <div class="sider-foot">
@@ -123,15 +49,15 @@
           <el-icon><Expand v-if="isCollapse" /><Fold v-else /></el-icon>
         </button>
 
-        <nav class="modules" aria-label="顶部模块">
+        <nav class="modules" aria-label="功能模块">
           <router-link
-            v-for="m in modules"
-            :key="m.key"
-            :to="m.to()"
+            v-for="item in modules"
+            :key="item.title"
+            :to="item.to"
             class="module-tab"
-            :class="{ active: activeModule === m.key }"
+            :class="{ active: item.active }"
           >
-            {{ m.title }}
+            {{ item.title }}
           </router-link>
         </nav>
 
@@ -165,77 +91,154 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  ArrowDown,
-  ArrowUp,
-  ChatDotRound,
   Document,
   Expand,
   Files,
   Fold,
-  Grid,
-  List,
+  Notebook,
   Picture,
-  Refresh,
   Setting,
   Upload,
-  User,
   VideoCamera
 } from '@element-plus/icons-vue'
-import { moreChannels, primaryChannels } from '@/config/channels'
+import { CHANNELS, SUMMARY_CHANNEL } from '@/config/channels'
 
 const route = useRoute()
 const router = useRouter()
 const isCollapse = ref(false)
 const apiOk = ref(false)
-const showMore = ref(false)
 const lastChannel = ref('summary')
 const appVersion = '0.5.0'
 let timer = null
 
-const modules = [
-  { key: 'promotion', title: '推广', to: () => `/promotion/${lastChannel.value}/overview` },
-  { key: 'creatives', title: '素材', to: () => '/creatives/all' },
-  { key: 'management', title: '管理', to: () => '/management/accounts' },
-  { key: 'tools', title: '工具', to: () => '/tools/inbox' }
-]
-
-const creativeLibs = [
-  { key: 'all', title: '全部素材', icon: Grid },
-  { key: 'video', title: '视频', icon: VideoCamera },
-  { key: 'image', title: '图片', icon: Picture },
-  { key: 'file', title: '其他', icon: Files },
-  { key: 'posts', title: '帖子库', icon: Document }
-]
-
-const manageItems = [
-  { path: '/management/accounts', title: '账号授权', icon: User },
-  { path: '/management/jobs', title: '任务队列', icon: List },
-  { path: '/management/platforms', title: '平台能力', icon: Grid },
-  { path: '/management/logs', title: '操作日志', icon: Document },
-  { path: '/management/settings', title: '设置', icon: Setting }
-]
-
-const toolItems = [
-  { path: '/tools/inbox', title: '互动中心', icon: ChatDotRound }
-]
-
-const moduleOf = (path) => {
-  if (path.startsWith('/promotion')) return 'promotion'
-  if (path.startsWith('/creatives')) return 'creatives'
-  if (path.startsWith('/management')) return 'management'
-  if (path.startsWith('/tools')) return 'tools'
-  return 'management'
+const promotionTail = (path) => {
+  if (path.includes('/campaign/create')) return 'campaign/create'
+  if (path.includes('/campaign')) return 'campaign'
+  return 'post'
 }
 
-const activeModule = computed(() => moduleOf(route.path))
+const platformItems = (toFor, activeFor) => [
+  {
+    title: '全部',
+    mark: SUMMARY_CHANNEL.short,
+    color: SUMMARY_CHANNEL.color,
+    to: toFor('summary'),
+    active: activeFor('summary')
+  },
+  ...CHANNELS.map((item) => ({
+    title: item.name,
+    mark: item.short,
+    color: item.color,
+    to: toFor(item.id),
+    active: activeFor(item.id)
+  }))
+]
+
+const modules = computed(() => {
+  const path = route.path
+  const channel = path.startsWith('/promotion') ? route.params.channel || lastChannel.value : lastChannel.value
+  const capturePlatform = path.startsWith('/tools/capture') ? route.params.platform || 'xiaohongshu' : 'xiaohongshu'
+  const creativePath = path.startsWith('/creatives') ? path : '/creatives/all'
+  const onJobs = path.startsWith('/management/jobs')
+  const managePath = path.startsWith('/management') && !onJobs ? path.split('?')[0] : '/management/accounts'
+  return [
+    { title: '推广', to: `/promotion/${channel || 'summary'}/post`, active: path.startsWith('/promotion') },
+    { title: '素材', to: creativePath, active: path.startsWith('/creatives') },
+    { title: '互动', to: '/tools/inbox', active: path.startsWith('/tools/inbox') },
+    { title: '采集', to: `/tools/capture/${capturePlatform}`, active: path.startsWith('/tools/capture') },
+    { title: '任务队列', to: '/management/jobs', active: onJobs },
+    { title: '定时任务', to: '/schedules', active: path.startsWith('/schedules') },
+    { title: '管理', to: managePath, active: path.startsWith('/management') && !onJobs }
+  ]
+})
+
+const sideNav = computed(() => {
+  const path = route.path
+  if (path.startsWith('/promotion')) {
+    const tail = promotionTail(path)
+    const current = String(route.params.channel || 'summary')
+    return {
+      label: '平台',
+      items: platformItems(
+        (id) => `/promotion/${id}/${tail}`,
+        (id) => current === id
+      )
+    }
+  }
+  if (path.startsWith('/creatives')) {
+    const libs = [
+      { title: '全部素材', mark: '全', to: '/creatives/all', icon: Files },
+      { title: '视频', mark: '视', to: '/creatives/video', icon: VideoCamera },
+      { title: '图片', mark: '图', to: '/creatives/image', icon: Picture },
+      { title: '其他', mark: '其', to: '/creatives/file', icon: Files },
+      { title: '帖子库', mark: '帖', to: '/creatives/posts', icon: Notebook }
+    ]
+    return {
+      label: '素材',
+      items: libs.map((item) => ({
+        ...item,
+        active: item.to === '/creatives/all' ? path === '/creatives/all' || path === '/creatives' : path.startsWith(item.to)
+      }))
+    }
+  }
+  if (path.startsWith('/tools/inbox')) {
+    const current = String(route.query.platform || '')
+    return {
+      label: '平台',
+      items: platformItems(
+        (id) => (id === 'summary' ? '/tools/inbox' : { path: '/tools/inbox', query: { platform: id } }),
+        (id) => (id === 'summary' ? !current : current === id)
+      )
+    }
+  }
+  if (path.startsWith('/tools/capture')) {
+    const current = String(route.params.platform || 'xiaohongshu')
+    return {
+      label: '平台',
+      items: CHANNELS.map((item) => ({
+        title: item.name,
+        mark: item.short,
+        color: item.color,
+        to: `/tools/capture/${item.id}`,
+        active: current === item.id
+      }))
+    }
+  }
+  if (path.startsWith('/schedules')) {
+    return {
+      label: '定时',
+      items: [{ title: '拉取计划', mark: '定', to: '/schedules', active: true, icon: Setting }]
+    }
+  }
+  if (path.startsWith('/management/jobs')) {
+    const current = String(route.query.platform || '')
+    return {
+      label: '平台',
+      items: platformItems(
+        (id) => (id === 'summary' ? '/management/jobs' : { path: '/management/jobs', query: { platform: id } }),
+        (id) => (id === 'summary' ? !current : current === id)
+      )
+    }
+  }
+  if (path.startsWith('/management')) {
+    const pages = [
+      { title: '账号', mark: '号', to: '/management/accounts', icon: Setting },
+      { title: '平台能力', mark: '能', to: '/management/platforms', icon: Setting },
+      { title: '操作日志', mark: '志', to: '/management/logs', icon: Document },
+      { title: '设置', mark: '设', to: '/management/settings', icon: Setting }
+    ]
+    return {
+      label: '管理',
+      items: pages.map((item) => ({ ...item, active: path.startsWith(item.to) }))
+    }
+  }
+  return { label: '', items: [] }
+})
 
 watch(
   () => route.params.channel,
   (ch) => {
-    if (ch && ch !== 'summary') {
-      lastChannel.value = String(ch)
-      if (moreChannels.some((c) => c.id === ch)) showMore.value = true
-    }
+    if (ch && ch !== 'summary') lastChannel.value = String(ch)
   },
   { immediate: true }
 )
@@ -356,7 +359,6 @@ onUnmounted(() => {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--sau-sider-group);
 }
 
@@ -364,8 +366,8 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 36px;
+  gap: 10px;
+  height: 32px;
   padding: 0 9px;
   margin-bottom: 2px;
   border-radius: var(--sau-radius-md);
@@ -435,9 +437,29 @@ onUnmounted(() => {
   transition: color 0.16s ease;
 }
 
+.rail-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.2;
+}
+
 .rail-label {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.rail-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--sau-sider-group);
+}
+
+.rail-item.active .rail-hint {
+  color: var(--sau-sider-text);
 }
 
 .rail-more {
@@ -526,7 +548,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   height: var(--sau-header-height);
-  padding: 0 16px 0 12px;
+  padding: 0 12px 0 8px;
   flex-shrink: 0;
   background: var(--sau-surface);
   border-bottom: 1px solid var(--sau-border);
@@ -535,8 +557,8 @@ onUnmounted(() => {
 .icon-btn {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border: 0;
   border-radius: var(--sau-radius-md);
@@ -553,6 +575,14 @@ onUnmounted(() => {
   .el-icon {
     font-size: 16px;
   }
+}
+
+.top-context {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--sau-fs-body);
+  font-weight: 600;
+  color: var(--sau-text);
 }
 
 .modules {
@@ -602,8 +632,8 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px;
+  height: 22px;
+  padding: 0 8px;
   border-radius: var(--sau-radius-pill);
   background: var(--sau-success-soft);
   color: var(--sau-success);
@@ -634,7 +664,7 @@ onUnmounted(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sau-content-pad-y) var(--sau-content-pad-x) 28px;
+  padding: var(--sau-content-pad-y) var(--sau-content-pad-x) 16px;
 }
 
 @media (max-width: 1024px) {

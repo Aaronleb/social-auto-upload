@@ -190,6 +190,14 @@ db/web_inbox.db
 db/web_inbox.db-*
 db/web_posts.db
 db/web_posts.db-*
+db/web_mail.db
+db/web_mail.db-*
+db/web_xhs_notes.db
+db/web_xhs_notes.db-*
+db/web_capture.db
+db/web_capture.db-*
+db/web_schedule.db
+db/web_schedule.db-*
 
 # 临时文件夹
 cookiesFile

@@ -130,7 +130,7 @@ onMounted(load)
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 18px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--sau-border-subtle);
 }
 

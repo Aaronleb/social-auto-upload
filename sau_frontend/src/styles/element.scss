@@ -53,18 +53,31 @@
   --el-box-shadow-dark: var(--sau-shadow-lg);
   --el-disabled-bg-color: var(--sau-surface-sunken);
 
-  /* 控件高度（密度化） */
-  --el-component-size: 32px;
-  --el-component-size-small: 28px;
-  --el-component-size-large: 38px;
+  /* 控件高度：默认即紧凑档 */
+  --el-component-size: 28px;
+  --el-component-size-small: 26px;
+  --el-component-size-large: 32px;
 }
 
 /* ---------------- 按钮 ---------------- */
+.el-button:not(.is-link):not(.is-text):not(.is-circle) {
+  height: var(--el-component-size-small);
+  padding: 0 8px;
+  font-size: var(--sau-fs-sm);
+}
+
 .el-button {
   font-weight: 500;
-  border-radius: var(--sau-radius-md);
+  border-radius: var(--sau-radius-sm);
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease,
     box-shadow 0.16s ease;
+}
+
+.el-button.is-link,
+.el-button.is-text {
+  height: auto;
+  padding: 0 2px;
+  font-size: var(--sau-fs-sm);
 }
 
 .el-button:focus-visible {
@@ -126,7 +139,7 @@
 }
 
 .el-form-item {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 /* ---------------- 表格 ---------------- */
@@ -145,11 +158,16 @@
   font-size: var(--sau-fs-sm);
   letter-spacing: 0.01em;
   background: var(--sau-surface-sunken);
-  height: 40px;
+  height: 32px;
 }
 
 .el-table td.el-table__cell {
-  padding: 10px 0;
+  padding: 4px 0;
+}
+
+.el-table .cell {
+  padding: 0 8px;
+  line-height: 20px;
 }
 
 .el-table__inner-wrapper::before {
@@ -210,14 +228,14 @@
 }
 
 .el-card__header {
-  padding: 14px 18px;
+  padding: 8px 12px;
   border-bottom-color: var(--sau-border-subtle);
   font-weight: 600;
   font-size: var(--sau-fs-card-title);
 }
 
 .el-card__body {
-  padding: 18px;
+  padding: 10px 12px;
 }
 
 /* ---------------- 分页 / 弹层 ---------------- */
@@ -241,37 +259,37 @@
 }
 
 .el-dialog__header {
-  padding: 18px 20px 12px;
+  padding: 12px 14px 8px;
   margin-right: 0;
   border-bottom: 1px solid var(--sau-border-subtle);
   font-weight: 600;
 }
 
 .el-dialog__body {
-  padding: 18px 20px;
+  padding: 12px 14px;
 }
 
 .el-dialog__footer {
-  padding: 12px 20px 18px;
+  padding: 8px 14px 12px;
   border-top: 1px solid var(--sau-border-subtle);
 }
 
 .el-drawer__header {
   margin-bottom: 0;
-  padding: 16px 20px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--sau-border-subtle);
   color: var(--sau-text);
   font-weight: 600;
 }
 
 .el-drawer__body {
-  padding: 18px 20px;
+  padding: 12px 14px;
 }
 
 /* ---------------- 提示 / 空状态 ---------------- */
 .el-alert {
   border-radius: var(--sau-radius-md);
-  padding: 10px 14px;
+  padding: 6px 10px;
   align-items: flex-start;
 }
 
@@ -281,7 +299,7 @@
 }
 
 .el-empty {
-  padding: 28px 0;
+  padding: 16px 0;
 }
 
 .el-empty__description p {

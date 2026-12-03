@@ -18,6 +18,9 @@ _MAX_ROWS = 5000
 ACTION_RULES: list[tuple[str, str]] = [
     ("/api/campaigns", "推广计划"),
     ("/api/posts", "帖子库"),
+    ("/api/capture", "数据采集"),
+    ("/api/schedules", "定时任务"),
+    ("/api/xhs/notes", "小红书笔记"),
     ("/api/jobs/publish", "发布任务"),
     ("/api/jobs", "任务"),
     ("/api/accounts/login", "账号登录"),
@@ -25,6 +28,7 @@ ACTION_RULES: list[tuple[str, str]] = [
     ("/api/accounts", "账号"),
     ("/api/media", "素材"),
     ("/api/inbox/sync", "互动同步"),
+    ("/api/mail", "邮件"),
     ("/api/settings", "设置"),
 ]
 
@@ -163,6 +167,16 @@ def describe(method: str, path: str) -> tuple[str, str]:
         action = {"cancel": "取消推广计划", "retry": "重试推广计划"}.get(parts[2], "操作推广计划")
     elif entity == "任务" and len(parts) >= 3:
         action = {"cancel": "取消任务", "retry": "重试任务"}.get(parts[2], "操作任务")
+    elif entity == "邮件" and parts[-1:] == ["test"]:
+        action = "发送测试邮件"
+    elif entity == "邮件" and parts[-1:] == ["digest"]:
+        action = "发送每日汇总"
+    elif entity == "小红书笔记" and parts[-1:] == ["sync"]:
+        action = "同步小红书笔记"
+    elif entity == "数据采集" and parts[-1:] == ["sync"]:
+        action = "抓取平台数据"
+    elif entity == "定时任务" and parts[-1:] == ["run"]:
+        action = "执行定时任务"
     elif method == "POST":
         action = f"新建{entity}"
     elif method == "DELETE":
@@ -175,6 +189,8 @@ def describe(method: str, path: str) -> tuple[str, str]:
     # 目标：取路径里最后一段；集合名（campaigns/jobs...）不算目标
     _COLLECTIONS = {"campaigns", "jobs", "accounts", "media", "logs", "inbox", "settings", "publish"}
     target = parts[-1] if parts and parts[-1] not in _COLLECTIONS else ""
+    if entity == "邮件" or entity == "小红书笔记" or entity == "数据采集" or entity == "定时任务":
+        target = ""
     if entity == "推广计划" and len(parts) >= 2 and parts[1] in ("cancel", "retry"):
         target = parts[0]
     return action, target

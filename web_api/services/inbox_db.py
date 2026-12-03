@@ -19,7 +19,8 @@ def connect() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    with connect() as conn:
+    conn = connect()
+    try:
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS sync_runs (
@@ -88,3 +89,5 @@ def init_db() -> None:
                 ON dm_messages(platform, account, conv_id, created_at_platform DESC);
             """
         )
+    finally:
+        conn.close()

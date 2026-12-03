@@ -27,7 +27,7 @@
       </template>
 
       <div class="toolbar">
-        <div v-if="!platform" class="platform-filter">
+        <div v-if="!platform && !hidePlatformFilter" class="platform-filter">
           <button
             type="button"
             class="chip"
@@ -176,7 +176,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import { channelName } from '@/config/channels'
 
 const props = defineProps({
-  platform: { type: String, default: '' }
+  platform: { type: String, default: '' },
+  hidePlatformFilter: { type: Boolean, default: false }
 })
 
 const pageTitle = computed(() => (props.platform ? '账号' : '账号授权'))
@@ -220,6 +221,13 @@ const statusLabel = (s) =>
   ({ valid: '有效', invalid: '无效', missing: '缺失', unknown: '未校验' }[s] || s || '未校验')
 const statusType = (s) =>
   ({ valid: 'success', invalid: 'danger', missing: 'danger', unknown: 'info' }[s] || 'info')
+
+watch(
+  () => props.platform,
+  (val) => {
+    platformFilter.value = val || 'all'
+  }
+)
 
 watch(
   () => loginForm.platform,
@@ -361,7 +369,7 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 18px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--sau-border-subtle);
 }
 
@@ -373,8 +381,8 @@ onMounted(async () => {
 }
 
 .chip {
-  height: 28px;
-  padding: 0 12px;
+  height: 24px;
+  padding: 0 8px;
   border: 1px solid var(--sau-border);
   border-radius: var(--sau-radius-pill);
   background: var(--sau-surface);

@@ -2,17 +2,20 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import BasicLayout from '@/layout/BasicLayout.vue'
 
 /**
- * 三级结构：模块 → 渠道 → 维度
- *  - 推广：/promotion/{channel}/{overview|campaign|post|account}
- *  - 素材：/creatives/{all|video|image}
- *  - 管理：/management/{accounts|jobs|platforms|settings}
- *  - 工具：/tools/inbox
+ * 侧栏是功能模块，模块内部再用页签拆子页面和平台。
+ *  - 推广：/promotion/{channel}/{post|campaign}
+ *  - 素材：/creatives/{all|video|image|file|posts}
+ *  - 互动：/tools/inbox
+ *  - 采集：/tools/capture/{platform}
+ *  - 任务队列：/management/jobs
+ *  - 定时任务：/schedules
+ *  - 管理：/management/{accounts|platforms|logs|settings}
  */
 const routes = [
   {
     path: '/',
     component: BasicLayout,
-    redirect: '/promotion/summary/overview',
+    redirect: '/promotion/summary/post',
     children: [
       {
         path: 'promotion/:channel',
@@ -20,7 +23,7 @@ const routes = [
         children: [
           {
             path: '',
-            redirect: (to) => `/promotion/${to.params.channel || 'summary'}/overview`
+            redirect: (to) => `/promotion/${to.params.channel || 'summary'}/post`
           },
           {
             path: 'overview',
@@ -97,11 +100,24 @@ const routes = [
         meta: { title: '设置' }
       },
       {
+        path: 'schedules',
+        name: 'Schedules',
+        component: () => import('@/views/tools/Schedules.vue'),
+        meta: { title: '定时任务' }
+      },
+      {
         path: 'tools/inbox',
         name: 'ToolsInbox',
         component: () => import('@/views/tools/Inbox.vue'),
         meta: { title: '互动中心' }
       },
+      {
+        path: 'tools/capture/:platform?',
+        name: 'ToolsCapture',
+        component: () => import('@/views/tools/Capture.vue'),
+        meta: { title: '数据采集' }
+      },
+      { path: 'tools/xhs-notes', redirect: '/tools/capture/xiaohongshu' },
       {
         path: 'about',
         name: 'About',
@@ -116,10 +132,10 @@ const routes = [
       { path: 'jobs', redirect: '/management/jobs' },
       { path: 'inbox', redirect: '/tools/inbox' },
       { path: 'settings', redirect: '/management/settings' },
-      { path: 'dashboard', redirect: '/promotion/summary/overview' }
+      { path: 'dashboard', redirect: '/promotion/summary/post' }
     ]
   },
-  { path: '/:pathMatch(.*)*', redirect: '/promotion/summary/overview' }
+  { path: '/:pathMatch(.*)*', redirect: '/promotion/summary/post' }
 ]
 
 const router = createRouter({

@@ -11,14 +11,32 @@ from fastapi.staticfiles import StaticFiles
 
 from conf import BASE_DIR
 from web_api.auth import auth_required, enforce_token_auth
-from web_api.routers import accounts, campaigns, inbox, jobs, logs, media, posts, settings
+from web_api.routers import (
+    accounts,
+    campaigns,
+    capture,
+    inbox,
+    schedules,
+    jobs,
+    logs,
+    mail,
+    media,
+    posts,
+    settings,
+    xhs_notes,
+)
 from web_api.schemas import ApiResponse
 from web_api.services.inbox_db import DB_PATH as INBOX_DB_PATH
 from web_api.services.campaign_db import init_db as init_campaign_db
 from web_api.services.inbox_db import init_db as init_inbox_db
 from web_api.services.log_db import init_db as init_log_db
+from web_api.services.digest_scheduler import digest_scheduler
+from web_api.services.schedule_db import init_db as init_schedule_db
+from web_api.services.schedule_scheduler import pull_scheduler
 from web_api.services.post_db import DB_PATH as POSTS_DB_PATH
 from web_api.services.post_db import init_db as init_post_db
+from web_api.services.capture_db import init_db as init_capture_db
+from web_api.services.xhs_notes_db import init_db as init_xhs_notes_db
 from web_api.services.jobs import job_store
 from web_api.services.job_db import DB_PATH
 
@@ -31,9 +49,16 @@ async def lifespan(_: FastAPI):
     init_inbox_db()
     init_campaign_db()
     init_post_db()
+    init_xhs_notes_db()
+    init_capture_db()
+    init_schedule_db()
     init_log_db()
     job_store.start()
+    digest_scheduler.start()
+    pull_scheduler.start()
     yield
+    await pull_scheduler.stop()
+    await digest_scheduler.stop()
     await job_store.stop()
 
 
@@ -84,10 +109,14 @@ app.include_router(accounts.router, prefix="/api")
 app.include_router(media.router, prefix="/api")
 app.include_router(jobs.router, prefix="/api")
 app.include_router(campaigns.router, prefix="/api")
-app.include_router(posts.router, prefix="/api")
 app.include_router(logs.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
+app.include_router(mail.router, prefix="/api")
+app.include_router(posts.router, prefix="/api")
 app.include_router(inbox.router, prefix="/api")
+app.include_router(xhs_notes.router, prefix="/api")
+app.include_router(capture.router, prefix="/api")
+app.include_router(schedules.router, prefix="/api")
 
 
 @app.get("/api/health")
