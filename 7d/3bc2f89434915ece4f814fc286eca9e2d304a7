@@ -1,0 +1,32 @@
+sau_frontend/index.html
+  h_6d5d227c7546e9 7-21
+sau_frontend/src/components/panels/JobsPanel.vue
+  h_6d5d227c7546e9 427-433
+sau_frontend/src/components/panels/OverviewPanel.vue
+  h_6d5d227c7546e9 5,9,203,281,283,287,297,303,306
+sau_frontend/src/components/panels/PublishForm.vue
+  h_6d5d227c7546e9 597-602
+sau_frontend/src/styles/variables.scss
+  h_6d5d227c7546e9 3-5,7-9,13-18
+sau_frontend/src/views/promotion/Campaign.vue
+  h_6d5d227c7546e9 267-270
+sau_frontend/src/views/promotion/CampaignDetail.vue
+  h_6d5d227c7546e9 253
+sau_frontend/src/views/tools/Inbox.vue
+  h_6d5d227c7546e9 339-341,419,423
+sau_frontend/vite.config.js
+  h_6d5d227c7546e9 28-39
+web_api/services/inbox_browser.py
+  h_6d5d227c7546e9 38,41-45,60,64-78,102,156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7d3bc2f89434915ece4f814fc286eca9e2d304a7",
+  "prompts": {},
+  "humans": {
+    "h_6d5d227c7546e9": {
+      "author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
