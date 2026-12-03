@@ -1,0 +1,321 @@
+sau_frontend/src/views/promotion/Post.vue
+  s_4ea959af838aa9::t_efd4cb35f5defa 28
+  s_4ea959af838aa9::t_7bec0852d395da 3,12,14,17,19,26-27,30,32,35-36,38-39,44,46,52-71,78-80,91-92,94-95,99,101-121,123-125,127-130,132,137-145,151-155,157,172-198
+  s_4ea959af838aa9::t_86b344ef796283 41-42
+  s_4ea959af838aa9::t_d06b3b577169b8 126
+  s_4ea959af838aa9::t_b374ee0f802fe0 122
+web_api/services/schedule_scheduler.py
+  s_4ea959af838aa9::t_8e161f62ab56be 1-63
+web_api/services/log_db.py
+  s_4ea959af838aa9::t_250731ceed11dd 176-177
+  s_4ea959af838aa9::t_aacf4ccfe1457c 23
+  s_4ea959af838aa9::t_5261db8236a850 21
+  s_4ea959af838aa9::t_df6f37551d2e04 31
+  s_4ea959af838aa9::t_f138281ba7f0aa 193
+  s_4ea959af838aa9::t_973aa571e890d5 22
+  s_4ea959af838aa9::t_532da12e07aa30 170-173
+  s_4ea959af838aa9::t_a88629f9d0541c 178-179
+  s_4ea959af838aa9::t_c64b3ee06ab3f8 192
+  s_4ea959af838aa9::t_44f9adb3af5d34 174-175
+web_api/services/xhs_notes_sync.py
+  s_4ea959af838aa9::t_d5927183cce890 1-67
+web_api/app.py
+  s_4ea959af838aa9::t_d5265370624272 114
+  s_4ea959af838aa9::t_169d66294cfd89 57
+  s_4ea959af838aa9::t_1bae0a4a79419a 26
+  s_4ea959af838aa9::t_73cb5146f41e4e 39
+  s_4ea959af838aa9::t_5a1f930fa2fc0d 53
+  s_4ea959af838aa9::t_bbb67e4b4c0129 54,58,60
+  s_4ea959af838aa9::t_f728fc0613b072 119
+  s_4ea959af838aa9::t_40fcd119b9d4c4 38
+  s_4ea959af838aa9::t_e026b874909a75 61
+  s_4ea959af838aa9::t_5a526b63c93df4 17
+  s_4ea959af838aa9::t_6c8a220ce67cfa 19
+  s_4ea959af838aa9::t_093eee32fa37fd 34-35
+  s_4ea959af838aa9::t_70bbcc46ab6200 52
+  s_4ea959af838aa9::t_f2a098c9bed0ac 117
+  s_4ea959af838aa9::t_8850b4c979337a 118
+  s_4ea959af838aa9::t_bbd72de048cfb7 14-16
+  s_4ea959af838aa9::t_fea26e0cdfa9fd 18
+  s_4ea959af838aa9::t_9888c02204b7de 20-25
+  s_4ea959af838aa9::t_a610cba8a71f2f 27
+  s_4ea959af838aa9::t_d221503c317ece 33
+  s_4ea959af838aa9::t_73c4743bdaa9cb 115
+web_api/services/capture_db.py
+  s_4ea959af838aa9::t_f6067f2199a1d6 73-75
+  s_4ea959af838aa9::t_de84711017439e 251-253
+  s_4ea959af838aa9::t_0d16636d3bee02 1-62,64-72,76-109,111-151,153-165,167-176,178,180-250,254-267,278-319
+  s_4ea959af838aa9::t_2eca75d4036f2d 152
+  s_4ea959af838aa9::t_4163e0fd7bae20 179
+  s_4ea959af838aa9::t_09c9f9112a026e 63
+  s_4ea959af838aa9::t_7980417f846b17 110
+  s_4ea959af838aa9::t_ef246fbba62461 268-277
+  s_4ea959af838aa9::t_6a3f6feaa00607 177
+  s_4ea959af838aa9::t_73867ea95c17b3 166
+sau_frontend/src/views/tools/Schedules.vue
+  s_4ea959af838aa9::t_87b39191d4646d 292
+  s_4ea959af838aa9::t_a18dedb8b4fd84 1-291,293-318
+sau_frontend/src/api/schedules.js
+  s_4ea959af838aa9::t_c5413bc3cc9ca9 1-25
+tests/test_schedule.py
+  s_4ea959af838aa9::t_37bd4c81fd5845 1-96
+web_api/services/inbox_db.py
+  s_4ea959af838aa9::t_748283aa2daef1 92-93
+  s_4ea959af838aa9::t_18b0c0848f5ed8 22-23
+sau_frontend/src/styles/index.scss
+  s_4ea959af838aa9::t_76b2df49015f72 74
+  s_4ea959af838aa9::t_49b490a1dc891f 82
+  s_4ea959af838aa9::t_5db1a337ff2710 199-200
+  s_4ea959af838aa9::t_4c39f12c97c4ff 148
+  s_4ea959af838aa9::t_8fb0f685259f0b 70
+  s_4ea959af838aa9::t_3db17c4425d0d3 186
+  s_4ea959af838aa9::t_0ca0f545ffc2e7 95
+  s_4ea959af838aa9::t_20f26541c842bb 124
+  s_4ea959af838aa9::t_ce23191e4ac7f7 277
+.gitignore
+  s_4ea959af838aa9::t_04f321adb289ce 193-194
+  s_4ea959af838aa9::t_ac9b7bae319aa4 199-200
+  s_4ea959af838aa9::t_b6902930706c54 195-196
+  s_4ea959af838aa9::t_d7a8750c86835d 197-198
+sau_frontend/src/api/settings.js
+  s_4ea959af838aa9::t_509b4c8945b2ff 8-22
+sau_frontend/src/api/capture.js
+  s_4ea959af838aa9::t_be2cec265a5054 1-23
+docs/web-admin.md
+  s_4ea959af838aa9::t_c6b02242e13545 130
+  s_4ea959af838aa9::t_5fde1ae4095034 80
+  s_4ea959af838aa9::t_db1ce680ce9054 84
+  s_4ea959af838aa9::t_68de5ab61a1e39 88
+  s_4ea959af838aa9::t_5851db598244d5 74-75
+  s_4ea959af838aa9::t_0f20976c434b35 78
+  s_4ea959af838aa9::t_2fecddabb49544 95
+  s_4ea959af838aa9::t_3c296759a28d92 96
+  s_4ea959af838aa9::t_c8dd74032d60dc 60
+  s_4ea959af838aa9::t_3d3d0c0c5b1530 123
+  s_4ea959af838aa9::t_1fd66cd615716a 69
+  s_4ea959af838aa9::t_b5b9181d40a981 124
+  s_4ea959af838aa9::t_a30f16365c45a6 126-129
+web_api/schemas.py
+  s_4ea959af838aa9::t_6c7f41907039e4 26-36
+  s_4ea959af838aa9::t_6f9ff324faece5 105-115
+  s_4ea959af838aa9::t_cb356597eecc17 117-122
+  s_4ea959af838aa9::t_abe413dd73f6bb 123-128,132
+  s_4ea959af838aa9::t_cb9912ff586eb4 129-131
+  s_4ea959af838aa9::t_e6ef867d3b4fa2 103-104
+  s_4ea959af838aa9::t_de98e7527fc6fb 116
+web_api/services/xhs_notes_extract.py
+  s_4ea959af838aa9::t_35427c7f916c73 13,18,23,25-32,34-42
+  s_4ea959af838aa9::t_98d17beadee525 134
+  s_4ea959af838aa9::t_bdec439a60f895 1-12,14-17,19-22,24,33,43-120,122-133,135-145
+  s_4ea959af838aa9::t_42336143bdd299 121
+web_api/routers/xhs_notes.py
+  s_4ea959af838aa9::t_098015453a899a 1-63
+tests/test_xhs_notes.py
+  s_4ea959af838aa9::t_72137762200db6 1-57,73-143
+  s_4ea959af838aa9::t_92b82b035c511e 58-72
+web_api/services/capture_extract.py
+  s_4ea959af838aa9::t_516b57f234d2dc 172-177
+  s_4ea959af838aa9::t_5be1c5cce2ead5 7-13,18-64,66-69,71,73-76,124-135,137-140,148-150,152-153,158-161,163-165,167,169,179,207-208,210,218,228
+  s_4ea959af838aa9::t_324957798cc67a 146-147,154
+  s_4ea959af838aa9::t_024824d3c60a4c 222,224
+  s_4ea959af838aa9::t_e7178a1a18065c 77-97,100,106,110-112
+  s_4ea959af838aa9::t_f8dbd2ce5eb433 1-6,14-17,65,70,72,98-99,101-105,107-109,113-123,141-145,151,155-157,162,166,178,180-206,209,211-217,219-221,223,225-227
+  s_4ea959af838aa9::t_448fc2297d4550 136
+  s_4ea959af838aa9::t_d8d105db64fb33 168,170-171
+web_api/services/capture_sync.py
+  s_4ea959af838aa9::t_3564e8012b79b5 60
+  s_4ea959af838aa9::t_8bb31f9f3b1ecf 8,11
+  s_4ea959af838aa9::t_8dd8f5a109406c 38-42,44
+  s_4ea959af838aa9::t_56ae3d085815a1 65-70,73,76
+  s_4ea959af838aa9::t_f8fdf23891ad30 28-30
+  s_4ea959af838aa9::t_b460c398680075 94
+  s_4ea959af838aa9::t_cbee5cfb53cfa3 1-7,9-10,12-27,31-37,43,45-59,61-64,71-72,74-75,77-93,95-98
+sau_frontend/src/components/SectionTabs.vue
+  s_4ea959af838aa9::t_ba44b92dd7c152 48
+  s_4ea959af838aa9::t_4fc5bf0c32e0ff 1-47,49-76
+sau_frontend/src/components/panels/AccountsPanel.vue
+  s_4ea959af838aa9::t_9d0c7d26c4e364 179-180
+  s_4ea959af838aa9::t_7422fde797fea1 30
+  s_4ea959af838aa9::t_5be121a63a7eaa 226-231
+  s_4ea959af838aa9::t_f42340da58cdd2 372
+  s_4ea959af838aa9::t_1073a0e59f74a5 384-385
+  s_4ea959af838aa9::t_e88caeb156606a 225
+sau_frontend/src/views/management/Jobs.vue
+  s_4ea959af838aa9::t_b67d4b12b474a2 2,6-7,9-11
+web_api/services/xhs_profile_resolve.py
+  s_4ea959af838aa9::t_f81e045d55d6ac 1-140
+sau_frontend/src/views/tools/Inbox.vue
+  s_4ea959af838aa9::t_9a9be0dadc754f 410-430
+  s_4ea959af838aa9::t_1c6d8f58097601 247-248
+  s_4ea959af838aa9::t_5af8b0330185d2 576
+  s_4ea959af838aa9::t_1dcc14297e9c31 228
+sau_frontend/src/styles/tokens.scss
+  s_4ea959af838aa9::t_6c94e30fbd5085 80-83
+  s_4ea959af838aa9::t_d7559cfd1b0570 90-91,95
+sau_frontend/src/components/panels/JobsPanel.vue
+  s_4ea959af838aa9::t_74db89b52bf191 469
+  s_4ea959af838aa9::t_2df31b57d21d64 484-485
+sau_frontend/src/views/promotion/Campaign.vue
+  s_4ea959af838aa9::t_142418e4f76b69 304
+  s_4ea959af838aa9::t_63e0d9d65c1760 316-317
+sau_frontend/src/styles/element.scss
+  s_4ea959af838aa9::t_26ef5f5371efc0 56-59
+  s_4ea959af838aa9::t_309abe96c775b3 231
+  s_4ea959af838aa9::t_7128351b1639e9 142
+  s_4ea959af838aa9::t_276b72bebc6c21 81,161,165-170
+  s_4ea959af838aa9::t_e6708a0e2b391d 279
+  s_4ea959af838aa9::t_4372b4ce39b521 269,273
+  s_4ea959af838aa9::t_f3d826ea34a70a 238
+  s_4ea959af838aa9::t_537bc766fd58b2 286
+  s_4ea959af838aa9::t_44bb1a0cecde82 63-68,71,76-80
+  s_4ea959af838aa9::t_f6acba728a17c0 292
+  s_4ea959af838aa9::t_a1b3af1b5d141a 262
+  s_4ea959af838aa9::t_51487128f68f27 302
+  s_4ea959af838aa9::t_792da141b574a6 82
+sau_frontend/src/views/tools/Capture.vue
+  s_4ea959af838aa9::t_4a00fcf056595b 293-307
+  s_4ea959af838aa9::t_2b5479f3ffa5e6 111
+  s_4ea959af838aa9::t_8f609bb8f5ad2c 113
+  s_4ea959af838aa9::t_8bba4603de58f3 61
+  s_4ea959af838aa9::t_259613a6f961c1 1-30,32-34,36-37,64-69,71-96,99-110,112,114-120,122-126,128-142,147-154,158-160,164-167,203-235,243-248,251-292,308-333,335-356,362-379
+  s_4ea959af838aa9::t_c4a9bd52e1d3cb 357-361
+  s_4ea959af838aa9::t_8b42e7122593e8 97-98
+  s_4ea959af838aa9::t_2043765e72e612 236-242,249-250
+  s_4ea959af838aa9::t_57181fc042a641 168-202
+  s_4ea959af838aa9::t_864c2a9d911a44 31,35,38-49,51-60,62-63,70
+  s_4ea959af838aa9::t_f33d0d768047df 334
+  s_4ea959af838aa9::t_f6e9d566297915 121
+  s_4ea959af838aa9::t_e58a2ad5dc0851 127
+  s_4ea959af838aa9::t_aee73d45152065 162
+  s_4ea959af838aa9::t_cd6ace230453b2 155-157,161,163
+  s_4ea959af838aa9::t_26cd15ea81915a 143-146
+  s_4ea959af838aa9::t_6e9199dd86a53c 50
+sau_frontend/src/layout/BasicLayout.vue
+  s_4ea959af838aa9::t_9286461893179c 142-143,149,151
+  s_4ea959af838aa9::t_8fb028ef243b7c 3
+  s_4ea959af838aa9::t_2391b97e450ed5 15,17-19,21-22,25,28
+  s_4ea959af838aa9::t_75d3c09a4b227c 13-14,16,20,23-24,26-27
+  s_4ea959af838aa9::t_61cb21967012bd 144,152-153
+  s_4ea959af838aa9::t_48314b2692bc31 150
+  s_4ea959af838aa9::t_a9a9511b908db1 551
+  s_4ea959af838aa9::t_b1970f7978aedc 213-222
+  s_4ea959af838aa9::t_949705d8bb4547 440-447,453-462
+  s_4ea959af838aa9::t_7e3bde9605be74 667
+  s_4ea959af838aa9::t_dfb30385accc48 137
+  s_4ea959af838aa9::t_2bcf618a4710e7 104
+  s_4ea959af838aa9::t_efb5e6ddf27ba3 241
+  s_4ea959af838aa9::t_1a22a0b2bb667a 463,580-587
+  s_4ea959af838aa9::t_50a0e7300d75c6 207-212
+  s_4ea959af838aa9::t_25e345b25a2245 370
+  s_4ea959af838aa9::t_98d54fdd25a034 635-636
+  s_4ea959af838aa9::t_30d77d7af92635 98
+  s_4ea959af838aa9::t_353b6f0b5c3e7e 114-118,120-134,138-141,145-148,155-206,223-224,226-230,232-236
+  s_4ea959af838aa9::t_fff5ddb1f697b4 225,231
+  s_4ea959af838aa9::t_8599738ce017c3 369
+  s_4ea959af838aa9::t_b92dce0c63c34a 52,54-56,58,60
+  s_4ea959af838aa9::t_22de047a1620a3 560-561
+  s_4ea959af838aa9::t_85e094d2403e8b 464
+web_api/services/schedule_runner.py
+  s_4ea959af838aa9::t_b4890450dabc0d 1-72
+sau_frontend/src/views/management/Settings.vue
+  s_4ea959af838aa9::t_ac2ca17659e29c 280-281,294-295,308-309,318,320-325
+  s_4ea959af838aa9::t_eed0b52b60dabc 428-449
+  s_4ea959af838aa9::t_3988dc791565f1 162,164-165
+  s_4ea959af838aa9::t_9377ad47da786c 81
+  s_4ea959af838aa9::t_c4f8cbd8cb41af 75-80,82-156
+  s_4ea959af838aa9::t_404a8ac0d49f0e 3
+  s_4ea959af838aa9::t_a50a35ed9b78cb 203-279,282-293,296-307,310-314,319
+sau_frontend/src/router/index.js
+  s_4ea959af838aa9::t_cca40206cd3016 10,12
+  s_4ea959af838aa9::t_dd694ab2f68368 115-118,120
+  s_4ea959af838aa9::t_ebf5f58c9b07a8 135
+  s_4ea959af838aa9::t_3eccddcb2e8f62 26
+  s_4ea959af838aa9::t_bc431b8621fb1d 119
+  s_4ea959af838aa9::t_3714c73ecefb64 138
+  s_4ea959af838aa9::t_74eb9ec34b7749 103-107
+  s_4ea959af838aa9::t_dacc7c5fe0ebe2 18
+  s_4ea959af838aa9::t_7762505b5474a6 5-9
+  s_4ea959af838aa9::t_da88db7c352cab 11
+  s_4ea959af838aa9::t_4ed2d3cfc68965 102
+  s_4ea959af838aa9::t_9fb8798f8b41b8 114
+sau_frontend/src/main.js
+  s_4ea959af838aa9::t_9b0e4490871c1d 19
+web_api/services/schedule_db.py
+  s_4ea959af838aa9::t_df8d7177c8f98e 1-390
+web_api/services/xhs_notes_db.py
+  s_4ea959af838aa9::t_e7de3746353d3a 1-263
+sau_frontend/src/views/promotion/PromotionLayout.vue
+  s_4ea959af838aa9::t_d3f80de31b2b6b 2-3,11,24-38,44
+  s_4ea959af838aa9::t_177cda982ed7bb 12
+  s_4ea959af838aa9::t_368334e06ceac9 10,15,19-23
+web_api/routers/capture.py
+  s_4ea959af838aa9::t_dd521ec266d187 88,94-96
+  s_4ea959af838aa9::t_c3f0f1652c05dd 10
+  s_4ea959af838aa9::t_2eab38a870b2a0 1-9,11-46,58-62,66-69,71-75,79-87,89-93,97-114
+  s_4ea959af838aa9::t_b21095a101832a 47-57,63-65,70,76-78
+sau_frontend/src/components/panels/MaterialsPanel.vue
+  s_4ea959af838aa9::t_ed2867c8fd5ab4 421
+  s_4ea959af838aa9::t_39eadeb5b7d9ab 433-434
+tests/test_capture.py
+  s_4ea959af838aa9::t_9c4e0bbcfe87d2 12,16
+  s_4ea959af838aa9::t_d7ebd916548f44 24
+  s_4ea959af838aa9::t_e9a76ec85eb738 72
+  s_4ea959af838aa9::t_bbd9d0c81558f2 54-66,74-121
+  s_4ea959af838aa9::t_d51beb36351a61 140,150
+  s_4ea959af838aa9::t_65664eb3604c29 185-269
+  s_4ea959af838aa9::t_8e87931ccedb66 1-11,13-15,17-23,25-53,67-71,73,122-139,141-149,151-184
+CHANGELOG.md
+  s_4ea959af838aa9::t_2548bbc23d8076 10
+  s_4ea959af838aa9::t_8958662b3741f3 7-8,15-17
+  s_4ea959af838aa9::t_254aec2614d892 12
+  s_4ea959af838aa9::t_5df78490c435b9 14
+  s_4ea959af838aa9::t_22fd63128b39ca 13
+  s_4ea959af838aa9::t_88d91c4de8f637 9
+  s_4ea959af838aa9::t_43316ce0077a7e 11
+web_api/services/capture_platforms.py
+  s_4ea959af838aa9::t_e845e565ac8772 82-83
+  s_4ea959af838aa9::t_c0e4fb0c736306 36
+  s_4ea959af838aa9::t_d41c6a3f2dbb1c 62
+  s_4ea959af838aa9::t_f3da130344e212 27
+  s_4ea959af838aa9::t_9e0249897c518a 64
+  s_4ea959af838aa9::t_a925d45cb2346c 1-26,28-32,35,37-54,56-61,63,65-67,70-81,84-110
+  s_4ea959af838aa9::t_c3e522d85a2689 33-34
+  s_4ea959af838aa9::t_da6d50530bd11e 55
+  s_4ea959af838aa9::t_1f2b41865857dd 68-69
+web_api/routers/schedules.py
+  s_4ea959af838aa9::t_f8165792300fab 1-125
+web_api/services/capture_filter.py
+  s_4ea959af838aa9::t_c65617aab49596 1-54
+sau_frontend/src/views/management/Logs.vue
+  s_4ea959af838aa9::t_4a03c5fbbc0174 133
+tests/test_mail_digest.py
+  s_4ea959af838aa9::t_02eb839de286bf 1-420
+web_api/routers/mail.py
+  s_4ea959af838aa9::t_897512c9697eb2 1-48
+web_api/services/digest.py
+  s_4ea959af838aa9::t_db3cac24888ec1 1-447
+web_api/services/digest_scheduler.py
+  s_4ea959af838aa9::t_51711bac7aa92f 1-84
+web_api/services/mail_config.py
+  s_4ea959af838aa9::t_5705a00bf0614a 1-357
+web_api/services/mail_delivery.py
+  s_4ea959af838aa9::t_ccfc897144ce15 1-75
+web_api/services/mailer.py
+  s_4ea959af838aa9::t_1c16139728b671 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fba9bd91e1412bc0abd0997bb38f5584b471fa99",
+  "prompts": {},
+  "sessions": {
+    "s_4ea959af838aa9": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "a40fb490-993b-4a32-96cd-83d37da7db9f",
+        "model": "headless"
+      },
+      "human_author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
