@@ -1,0 +1,44 @@
+Dockerfile
+  h_6d5d227c7546e9 1,17-18,22-36,48-50,62-64
+docker-compose.yml
+  h_6d5d227c7546e9 1-51
+docs/resource-optimization-plan.md
+  h_6d5d227c7546e9 1-190
+pyproject.toml
+  h_6d5d227c7546e9 13-14
+tests/test_web_jobs.py
+  h_6d5d227c7546e9 92
+tests/test_web_platforms.py
+  h_6d5d227c7546e9 7-8,22-23,27-28
+uploader/alipay_uploader/main.py
+  h_6d5d227c7546e9 54-58
+uploader/baijiahao_uploader/main.py
+  h_6d5d227c7546e9 61-65
+uploader/douyin_uploader/main.py
+  h_6d5d227c7546e9 1031,1300
+uploader/hupu_uploader/main.py
+  h_6d5d227c7546e9 73
+uploader/tencent_uploader/main.py
+  h_6d5d227c7546e9 73-77
+uploader/weibo_uploader/main.py
+  h_6d5d227c7546e9 64-68
+web_api/routers/jobs.py
+  h_6d5d227c7546e9 6
+web_api/services/accounts.py
+  h_6d5d227c7546e9 4-6,13-23,27-32,59
+web_api/services/jobs.py
+  h_6d5d227c7546e9 168-170
+web_api/services/login.py
+  h_6d5d227c7546e9 5,15-24,27-31,62,66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "76047a37881cdb5c305cf1dfbf6a92f499d7f141",
+  "prompts": {},
+  "humans": {
+    "h_6d5d227c7546e9": {
+      "author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
