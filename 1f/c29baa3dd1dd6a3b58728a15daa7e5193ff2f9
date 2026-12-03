@@ -1,0 +1,19 @@
+web_api/routers/media.py
+  s_f1eb98b07e2e56::t_f6f847c384e601 4,15-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1fc29baa3dd1dd6a3b58728a15daa7e5193ff2f9",
+  "prompts": {},
+  "sessions": {
+    "s_f1eb98b07e2e56": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "ff4fa997-52ec-4c85-96aa-288b7841d160",
+        "model": "headless"
+      },
+      "human_author": "ext.lierbao1 <ext.lierbao1@jd.com>"
+    }
+  }
+}
