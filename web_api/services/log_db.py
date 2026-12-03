@@ -17,6 +17,7 @@ _MAX_ROWS = 5000
 # 路径模式 → (动作名, 目标提取规则)
 ACTION_RULES: list[tuple[str, str]] = [
     ("/api/campaigns", "推广计划"),
+    ("/api/posts", "帖子库"),
     ("/api/jobs/publish", "发布任务"),
     ("/api/jobs", "任务"),
     ("/api/accounts/login", "账号登录"),
