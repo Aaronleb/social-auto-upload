@@ -6,7 +6,8 @@
         <p class="desc">账号健康度、素材与发布任务一览</p>
       </div>
       <div class="actions">
-        <el-button @click="refresh" :loading="loading">刷新</el-button>
+        <el-button @click="() => refresh(false)" :loading="loading">刷新</el-button>
+        <el-button @click="() => refresh(true)" :loading="loading" plain>校验账号</el-button>
         <el-button type="primary" @click="$router.push('/publish')">新建发布</el-button>
       </div>
     </div>
@@ -135,12 +136,12 @@ const platformHealth = computed(() =>
 
 const statusType = (s) => ({ success: 'success', failed: 'danger', running: 'warning', queued: 'info' }[s] || 'info')
 
-const refresh = async () => {
+const refresh = async (validate = false) => {
   loading.value = true
   try {
     const [p, a, m, j] = await Promise.all([
       accountApi.getPlatforms(),
-      accountApi.getAccounts(true),
+      accountApi.getAccounts(Boolean(validate)),
       materialApi.getAllMaterials(),
       jobsApi.list(30)
     ])
@@ -153,26 +154,10 @@ const refresh = async () => {
   }
 }
 
-onMounted(refresh)
+onMounted(() => refresh(false))
 </script>
 
 <style scoped>
-.actions { display: flex; gap: 8px; }
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 14px;
-}
-@media (max-width: 1100px) {
-  .grid-2 { grid-template-columns: 1fr; }
-}
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 18px 0;
-  h3 { margin: 0; font-size: 15px; }
-}
 .shortcuts {
   display: flex;
   flex-wrap: wrap;

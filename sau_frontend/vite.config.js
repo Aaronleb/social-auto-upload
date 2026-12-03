@@ -24,6 +24,18 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:5409',
         changeOrigin: true
+      },
+      '/docs': {
+        target: 'http://localhost:5409',
+        changeOrigin: true
+      },
+      '/openapi.json': {
+        target: 'http://localhost:5409',
+        changeOrigin: true
+      },
+      '/redoc': {
+        target: 'http://localhost:5409',
+        changeOrigin: true
       }
     }
   },
