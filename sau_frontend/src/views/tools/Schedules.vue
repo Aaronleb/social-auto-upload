@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <PageHeader title="定时任务" desc="按间隔拉取已登录账号自己的作品数据和互动">
+    <PageHeader title="同步计划" desc="按间隔同步已登录账号自己的作品数据、评论和私信">
       <template #actions>
         <el-button :loading="loading" @click="refresh">
           <el-icon class="btn-icon"><Refresh /></el-icon>
@@ -17,47 +17,55 @@
     </div>
 
     <section class="panel form-panel">
-      <div class="target-fields">
-        <div class="field">
-          <span class="field-label">平台</span>
-          <el-select v-model="form.platform" filterable>
+      <div class="filter-bar">
+        <div class="filter-field">
+          <label>平台</label>
+          <el-select v-model="form.platform" filterable class="w-160">
             <el-option v-for="item in channels" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </div>
-        <div class="field">
-          <span class="field-label">账号</span>
-          <el-select v-model="form.account" filterable placeholder="选择已登录账号">
+        <div class="filter-field">
+          <label>账号</label>
+          <el-select v-model="form.account" filterable placeholder="选择已登录账号" class="w-200">
             <el-option v-for="item in platformAccounts" :key="item.account" :label="item.account" :value="item.account" />
           </el-select>
         </div>
-        <div class="field">
-          <span class="field-label">间隔</span>
-          <el-select v-model="form.intervalMinutes">
+        <div class="filter-field">
+          <label>间隔</label>
+          <el-select v-model="form.intervalMinutes" class="w-120">
             <el-option v-for="item in intervals" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </div>
-        <div class="field switch-field">
-          <span class="field-label">作品数据</span>
-          <el-switch v-model="form.pullMetrics" />
-        </div>
-        <div class="field switch-field">
-          <span class="field-label">评论详情</span>
-          <el-switch v-model="form.pullComments" :disabled="!supportsComments" />
-        </div>
-        <div class="field switch-field">
-          <span class="field-label">私信</span>
-          <el-switch v-model="form.pullMessages" :disabled="!supportsMessages" />
-        </div>
-        <div class="field switch-field">
-          <span class="field-label">无头模式</span>
-          <el-switch v-model="form.headless" />
+        <div class="filter-end">
+          <el-button type="primary" :disabled="!form.account" :loading="saving" @click="create">
+            保存计划
+          </el-button>
         </div>
       </div>
-      <el-button type="primary" :disabled="!form.account" :loading="saving" @click="create">保存计划</el-button>
+
+      <div class="pull-options">
+        <span class="eyebrow">拉取内容</span>
+        <label class="opt">
+          <el-switch v-model="form.pullMetrics" />
+          <span>作品数据</span>
+        </label>
+        <label class="opt">
+          <el-switch v-model="form.pullComments" :disabled="!supportsComments" />
+          <span>评论详情</span>
+        </label>
+        <label class="opt">
+          <el-switch v-model="form.pullMessages" :disabled="!supportsMessages" />
+          <span>私信</span>
+        </label>
+        <label class="opt">
+          <el-switch v-model="form.headless" />
+          <span>无头模式</span>
+        </label>
+      </div>
     </section>
 
-    <SectionCard title="计划" :padded="false">
-      <el-table :data="schedules" empty-text="还没有定时任务">
+    <SectionCard title="同步计划" :padded="false">
+      <el-table :data="schedules" empty-text="还没有同步计划">
         <el-table-column label="平台" width="120">
           <template #default="{ row }">{{ channelName(row.platform) }}</template>
         </el-table-column>
@@ -234,7 +242,7 @@ const runNow = async (row) => {
 
 const remove = async (row) => {
   try {
-    await ElMessageBox.confirm(`删除 ${channelName(row.platform)} / ${row.account} 的定时任务？`, '删除计划', {
+    await ElMessageBox.confirm(`删除 ${channelName(row.platform)} / ${row.account} 的同步计划？`, '删除计划', {
       type: 'warning'
     })
   } catch {
@@ -285,34 +293,44 @@ onUnmounted(() => {
 }
 
 .form-panel {
+  overflow: hidden;
+}
+
+.form-panel .filter-bar {
+  border-bottom: 1px solid var(--sau-border-subtle);
+}
+
+.w-120 {
+  width: 120px;
+}
+
+.w-160 {
+  width: 160px;
+}
+
+.w-200 {
+  width: 200px;
+}
+
+.pull-options {
   display: flex;
+  align-items: center;
+  gap: 8px 22px;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  padding: 10px 12px;
+  padding: 10px 14px;
 }
 
-.target-fields {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
+.pull-options .eyebrow {
+  margin-right: 6px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 160px;
-}
-
-.field-label {
+.opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--sau-fs-sm);
-  color: var(--sau-text-muted);
-}
-
-.switch-field {
-  min-width: 88px;
+  color: var(--sau-text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
 }
 </style>

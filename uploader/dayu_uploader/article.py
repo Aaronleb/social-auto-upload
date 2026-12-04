@@ -21,6 +21,7 @@ from uploader.dayu_uploader.publication import submit_dayu_publication
 from uploader.dayu_uploader.schedule import fill_dayu_schedule, validate_dayu_schedule
 from uploader.dayu_uploader.session import load_dayu_identity, read_dayu_identity
 from uploader.dayu_uploader.verification import check_dayu_article_content
+from utils.base_social_media import save_storage_state
 from utils.log import dayu_logger
 
 DAYU_ARTICLE_URL = "https://mp.dayu.com/dashboard/article/write"
@@ -281,7 +282,7 @@ class DayuArticle:
                     result.update(success=True, status="prepared")
                     return result
                 await submit_dayu_publication(page, result, result_file, article_html=self.publication_html)
-                await context.storage_state(path=str(self.account_file))
+                await save_storage_state(context, str(self.account_file))
                 action = "定时发布已安排" if self.schedule else "发表成功"
                 dayu_logger.success(f"大鱼号图文{action}: {result['content_id']}")
                 return result

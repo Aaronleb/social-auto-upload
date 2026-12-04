@@ -11,6 +11,7 @@ from uuid import uuid4
 from patchright.async_api import Page, async_playwright, expect
 
 from conf import LOCAL_CHROME_PATH
+from utils.base_social_media import save_storage_state
 from uploader.xueqiu_uploader.constants import (
     XUEQIU_ARTICLE_URL, XUEQIU_DECLARATIONS, XUEQIU_IMAGE_SUFFIXES, XUEQIU_VISIBILITY,
 )
@@ -266,7 +267,7 @@ class XueqiuArticle:
                 result["management_verified"] = True
                 await page.screenshot(path=str(result_file.with_suffix(".published.png")), full_page=True)
                 result["published_screenshot"] = str(result_file.with_suffix(".published.png"))
-                await context.storage_state(path=str(self.account_file))
+                await save_storage_state(context, str(self.account_file))
                 return result
             except Exception as exc:
                 result["error"] = str(exc)

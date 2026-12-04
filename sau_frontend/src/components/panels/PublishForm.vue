@@ -6,6 +6,10 @@
           <el-icon class="btn-icon"><List /></el-icon>
           查看发布任务
         </el-button>
+        <el-button type="primary" :loading="submitting" @click="submit">
+          <el-icon class="btn-icon"><Promotion /></el-icon>
+          提交发布
+        </el-button>
       </template>
     </PageHeader>
 
@@ -25,27 +29,26 @@
         <SectionCard title="发布表单" :icon="EditPen">
           <el-form label-position="top" class="publish-form">
             <!-- 目标 -->
-            <p class="group-label">目标</p>
+            <p class="group-label">目标与账号</p>
             <div v-if="platform" class="locked-channel">
               <span class="lc-name">{{ channelName(platform) }}</span>
               <span class="cell-sub">渠道已由左侧导航确定</span>
             </div>
             <el-form-item v-else label="平台">
-              <div class="platform-cards">
+              <div class="platform-pick">
                 <button
                   v-for="p in platforms"
                   :key="p.id"
                   type="button"
-                  class="platform-card"
+                  class="pick"
                   :class="{ active: form.platform === p.id }"
                   @click="selectPlatform(p.id)"
                 >
-                  <span class="pc-name">{{ p.name }}</span>
-                  <span class="pc-meta">
-                    {{ p.supports_note ? '视频 / 图文' : '仅视频' }}
-                    <template v-if="p.web_login === false"> · CLI</template>
-                  </span>
-                  <el-icon v-if="form.platform === p.id" class="pc-check"><CircleCheckFilled /></el-icon>
+                  <el-icon v-if="form.platform === p.id" class="pick-check">
+                    <CircleCheckFilled />
+                  </el-icon>
+                  <span class="pick-name">{{ p.name }}</span>
+                  <span class="pick-meta">{{ p.supports_note ? '视频·图文' : '仅视频' }}</span>
                 </button>
               </div>
             </el-form-item>
@@ -74,17 +77,30 @@
 
             <!-- 内容 -->
             <p class="group-label">内容</p>
-            <el-form-item label="类型">
-              <el-radio-group v-model="form.action">
-                <el-radio-button value="upload-video">视频</el-radio-button>
-                <el-radio-button
-                  value="upload-note"
-                  :disabled="Boolean(currentPlatform) && !currentPlatform.supports_note"
-                >
-                  图文
-                </el-radio-button>
-              </el-radio-group>
-            </el-form-item>
+            <div class="frow">
+              <el-form-item label="类型">
+                <el-radio-group v-model="form.action">
+                  <el-radio-button value="upload-video">视频</el-radio-button>
+                  <el-radio-button
+                    value="upload-note"
+                    :disabled="Boolean(currentPlatform) && !currentPlatform.supports_note"
+                  >
+                    图文
+                  </el-radio-button>
+                </el-radio-group>
+              </el-form-item>
+
+              <el-form-item v-if="currentPlatform?.supports_schedule" label="定时发布">
+                <el-date-picker
+                  v-model="form.schedule"
+                  type="datetime"
+                  value-format="YYYY-MM-DD HH:mm"
+                  format="YYYY-MM-DD HH:mm"
+                  placeholder="可选，留空立即发布"
+                  style="width: 100%"
+                />
+              </el-form-item>
+            </div>
 
             <el-form-item label="标题" required>
               <el-input
@@ -96,7 +112,7 @@
             </el-form-item>
 
             <el-form-item :label="form.action === 'upload-note' ? '正文' : '简介'">
-              <el-input v-model="form.desc" type="textarea" :rows="4" placeholder="可选" />
+              <el-input v-model="form.desc" type="textarea" :rows="3" placeholder="可选" />
             </el-form-item>
 
             <el-form-item label="标签">
@@ -111,39 +127,30 @@
               />
             </el-form-item>
 
-            <el-form-item v-if="currentPlatform?.supports_schedule" label="定时发布">
-              <el-date-picker
-                v-model="form.schedule"
-                type="datetime"
-                value-format="YYYY-MM-DD HH:mm"
-                format="YYYY-MM-DD HH:mm"
-                placeholder="可选"
-                style="width: 100%"
-              />
-            </el-form-item>
-
             <div class="form-divider" />
 
             <!-- 素材 -->
             <p class="group-label">素材</p>
             <template v-if="form.action === 'upload-video'">
-              <el-form-item label="视频素材" required>
-                <el-select v-model="form.file_id" filterable style="width: 100%" placeholder="选择视频素材">
-                  <el-option v-for="m in videoMaterials" :key="m.id" :label="m.name" :value="m.id" />
-                </el-select>
-              </el-form-item>
+              <div class="frow">
+                <el-form-item label="视频素材" required>
+                  <el-select v-model="form.file_id" filterable style="width: 100%" placeholder="选择视频素材">
+                    <el-option v-for="m in videoMaterials" :key="m.id" :label="m.name" :value="m.id" />
+                  </el-select>
+                </el-form-item>
 
-              <el-form-item label="封面图（可选）">
-                <el-select
-                  v-model="form.thumbnail_id"
-                  clearable
-                  filterable
-                  style="width: 100%"
-                  placeholder="选用图片素材作封面"
-                >
-                  <el-option v-for="m in imageMaterials" :key="m.id" :label="m.name" :value="m.id" />
-                </el-select>
-              </el-form-item>
+                <el-form-item label="封面图（可选）">
+                  <el-select
+                    v-model="form.thumbnail_id"
+                    clearable
+                    filterable
+                    style="width: 100%"
+                    placeholder="选用图片素材作封面"
+                  >
+                    <el-option v-for="m in imageMaterials" :key="m.id" :label="m.name" :value="m.id" />
+                  </el-select>
+                </el-form-item>
+              </div>
 
               <el-form-item v-if="hasExtra('thumbnail_landscape')" label="横版封面">
                 <el-select
@@ -169,15 +176,17 @@
             </template>
 
             <template v-else>
-              <el-form-item label="图片素材" required>
-                <el-select v-model="form.image_ids" multiple filterable style="width: 100%" placeholder="可多选">
-                  <el-option v-for="m in imageMaterials" :key="m.id" :label="m.name" :value="m.id" />
-                </el-select>
-              </el-form-item>
+              <div class="frow">
+                <el-form-item label="图片素材" required>
+                  <el-select v-model="form.image_ids" multiple filterable style="width: 100%" placeholder="可多选">
+                    <el-option v-for="m in imageMaterials" :key="m.id" :label="m.name" :value="m.id" />
+                  </el-select>
+                </el-form-item>
 
-              <el-form-item v-if="form.platform === 'douyin'" label="BGM">
-                <el-input v-model="form.bgm" placeholder="搜索选用的音乐名，可空" />
-              </el-form-item>
+                <el-form-item v-if="form.platform === 'douyin'" label="BGM">
+                  <el-input v-model="form.bgm" placeholder="搜索选用的音乐名，可空" />
+                </el-form-item>
+              </div>
             </template>
 
             <!-- 平台扩展字段 -->
@@ -185,7 +194,8 @@
               <div class="form-divider" />
               <p class="group-label">{{ currentPlatform?.name }} · 平台专属</p>
 
-              <el-form-item v-if="hasExtra('tid')" label="B站分区 tid" required>
+              <div class="frow">
+                <el-form-item v-if="hasExtra('tid')" label="B站分区 tid" required>
                 <el-input-number
                   v-model="form.tid"
                   :min="1"
@@ -209,8 +219,18 @@
                 <el-input v-model="form.collection" placeholder="须已存在" />
               </el-form-item>
 
+              <el-form-item v-if="hasExtra('content_type')" label="内容类型">
+                <el-select v-model="form.content_type" clearable placeholder="不设置">
+                  <el-option label="原创" value="原创" />
+                  <el-option label="二创" value="二创" />
+                </el-select>
+              </el-form-item>
+
               <el-form-item v-if="hasExtra('declaration')" label="自主声明">
-                <el-input v-model="form.declaration" placeholder="抖音声明选项原文，可空" />
+                <el-input v-if="form.platform === 'douyin'" v-model="form.declaration" placeholder="抖音声明选项原文，可空" />
+                <el-select v-else v-model="form.declaration" clearable placeholder="不设置">
+                  <el-option v-for="option in declarationOptions" :key="option" :label="option" :value="option" />
+                </el-select>
               </el-form-item>
 
               <el-form-item v-if="hasExtra('product_link')" label="商品链接">
@@ -221,9 +241,10 @@
                 <el-input v-model="form.product_title" placeholder="可选" />
               </el-form-item>
 
-              <el-form-item v-if="hasExtra('draft')" label="存为草稿">
-                <el-switch v-model="form.draft" />
-              </el-form-item>
+                <el-form-item v-if="hasExtra('draft')" label="存为草稿">
+                  <el-switch v-model="form.draft" />
+                </el-form-item>
+              </div>
             </template>
 
             <div class="form-divider" />
@@ -319,6 +340,7 @@ import {
   CircleClose,
   EditPen,
   List,
+  Promotion,
   Tickets,
   WarningFilled
 } from '@element-plus/icons-vue'
@@ -362,6 +384,7 @@ const form = reactive({
   category: '',
   collection: '',
   declaration: '',
+  content_type: '',
   product_link: '',
   product_title: '',
   bgm: '',
@@ -403,9 +426,14 @@ const platformName = (id) => PLATFORM_NAMES[id] || id || '-'
 const statusType = (s) => STATUS[s]?.type || 'info'
 const statusLabel = (s) => STATUS[s]?.label || s
 const hasExtra = (name) => (currentPlatform.value?.extra_fields || []).includes(name)
+const declarationOptions = computed(() => ({
+  baijiahao: ['含AI生成内容'],
+  alipay: ['内容由AI生成'],
+  weibo: ['含AI生成内容']
+})[form.platform] || [])
 
 const extraFieldVisible = computed(() =>
-  ['tid', 'short_title', 'category', 'collection', 'declaration', 'product_link', 'product_title', 'draft'].some(
+  ['tid', 'short_title', 'category', 'collection', 'declaration', 'content_type', 'product_link', 'product_title', 'draft'].some(
     (f) => hasExtra(f)
   )
 )
@@ -417,6 +445,8 @@ const hasMaterial = computed(() =>
 const selectPlatform = (id) => {
   form.platform = id
   form.accounts = []
+  form.declaration = ''
+  form.content_type = ''
   if (currentPlatform.value && !currentPlatform.value.supports_note && form.action === 'upload-note') {
     form.action = 'upload-video'
   }
@@ -454,6 +484,7 @@ const resetForm = () => {
   form.category = ''
   form.collection = ''
   form.declaration = ''
+  form.content_type = ''
   form.product_link = ''
   form.product_title = ''
   form.bgm = ''
@@ -554,6 +585,7 @@ const submit = async () => {
       category: hasExtra('category') ? form.category || null : null,
       collection: hasExtra('collection') ? form.collection || null : null,
       declaration: hasExtra('declaration') ? form.declaration || null : null,
+      content_type: hasExtra('content_type') ? form.content_type || null : null,
       product_link: hasExtra('product_link') ? form.product_link || null : null,
       product_title: hasExtra('product_title') ? form.product_title || null : null,
       bgm: form.action === 'upload-note' && form.platform === 'douyin' ? form.bgm || null : null,
@@ -566,7 +598,7 @@ const submit = async () => {
     if (failed) {
       ElMessage.warning(`已创建计划，入队 ${queued} 个任务，${failed} 个账号校验失败`)
     } else {
-      ElMessage.success(`已创建推广计划，入队 ${queued} 个任务`)
+      ElMessage.success(`已创建发布批次，入队 ${queued} 个任务`)
     }
     const campaignId = res.data?.id
     if (campaignId) {
@@ -667,7 +699,7 @@ onUnmounted(() => {
 
 .form-divider {
   height: 1px;
-  margin: 18px 0;
+  margin: 14px 0 16px;
   background: var(--sau-border-subtle);
 }
 
@@ -675,66 +707,84 @@ onUnmounted(() => {
   margin-bottom: 0;
 }
 
-/* 平台选择卡 */
-.platform-cards {
+/* 两列字段行 */
+.frow {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
 }
 
-@media (max-width: 900px) {
-  .platform-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 760px) {
+  .frow {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.platform-card {
-  position: relative;
+/* 平台选择：紧凑 chip */
+.platform-pick {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
   border: 1px solid var(--sau-border);
   border-radius: var(--sau-radius-md);
   background: var(--sau-surface);
-  text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    border-color: var(--sau-primary-border);
+    border-color: var(--sau-border-strong);
+    background: var(--sau-surface-muted);
   }
 
   &.active {
     border-color: var(--sau-primary);
     background: var(--sau-primary-soft);
+    box-shadow: inset 0 0 0 1px var(--sau-primary);
+  }
+
+  &.active .pick-name {
+    color: var(--sau-primary-ink);
+  }
+
+  &.active .pick-meta {
+    color: var(--sau-primary);
   }
 }
 
-.pc-name {
-  font-size: var(--sau-fs-body);
+.pick-name {
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--sau-text);
+  white-space: nowrap;
 }
 
-.pc-meta {
-  font-size: var(--sau-fs-xs);
+.pick-meta {
+  font-size: 10px;
+  letter-spacing: 0.02em;
   color: var(--sau-text-muted);
+  white-space: nowrap;
 }
 
-.pc-check {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 14px;
+.pick-check {
+  font-size: 13px;
   color: var(--sau-primary);
+  margin-left: -2px;
 }
 
 .field-hint {
-  margin-top: 6px;
+  margin-top: 5px;
   color: var(--sau-text-muted);
-  font-size: var(--sau-fs-sm);
+  font-size: var(--sau-fs-xs);
+  line-height: 1.5;
 }
 
 /* 高级开关区 */

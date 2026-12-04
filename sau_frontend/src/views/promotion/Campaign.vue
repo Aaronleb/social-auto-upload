@@ -1,6 +1,9 @@
 <template>
   <div class="page">
     <PageHeader :title="pageTitle" :desc="pageDesc">
+      <template #sub>
+        <PromotionTabs />
+      </template>
       <template #actions>
         <span class="poll-hint"><i class="live-dot" />每 5 秒刷新进度</span>
         <el-button :loading="loading" @click="load">
@@ -18,9 +21,9 @@
       </template>
     </PageHeader>
 
-    <SectionCard title="推广计划" :icon="Files" :padded="false">
+    <SectionCard title="发布批次" :icon="Files" :padded="false">
       <template #extra>
-        <span class="cell-sub">共 {{ campaigns.length }} 个计划</span>
+        <span class="cell-sub">共 {{ campaigns.length }} 个批次</span>
       </template>
 
       <div class="toolbar">
@@ -47,8 +50,8 @@
       <PageState :loading="loading && !campaigns.length" :empty="!filtered.length">
         <template #empty>
           <EmptyState
-            title="还没有推广计划"
-            desc="一次发布会在所选账号上生成一个计划，进度在这里汇总"
+            title="还没有发布批次"
+            desc="一次发布会在所选账号上生成一个批次，进度在这里汇总"
             :icon="Files"
           >
             <template #action>
@@ -58,7 +61,7 @@
         </template>
 
         <el-table :data="filtered" row-key="id">
-          <el-table-column label="计划" min-width="240">
+          <el-table-column label="批次" min-width="240">
             <template #default="{ row }">
               <div class="plan-cell">
                 <strong class="plan-title" :title="row.title">{{ row.title }}</strong>
@@ -153,6 +156,7 @@ import { channelName, isSummary } from '@/config/channels'
 import { actionLabel, campaignStatus, fullTime, shortId, shortTime } from '@/config/status'
 import { exportCsv, stamp } from '@/utils/csv'
 import PageHeader from '@/components/PageHeader.vue'
+import PromotionTabs from '@/components/PromotionTabs.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageState from '@/components/PageState.vue'
@@ -160,7 +164,7 @@ import ColumnSettings from '@/components/ColumnSettings.vue'
 import { useColumns } from '@/composables/useColumns'
 
 const COLUMNS = [
-  { key: 'plan', title: '计划', locked: true },
+  { key: 'plan', title: '批次', locked: true },
   { key: 'accounts', title: '账号' },
   { key: 'progress', title: '进度' },
   { key: 'status', title: '状态' },
@@ -184,11 +188,11 @@ const {
 } = useColumns('columns:promotion-campaign', COLUMNS)
 
 const platform = computed(() => (isSummary(route.params.channel) ? '' : String(route.params.channel)))
-const pageTitle = computed(() => (platform.value ? '发布任务' : '全部发布任务'))
+const pageTitle = computed(() => (platform.value ? '发布批次' : '全部发布批次'))
 const pageDesc = computed(() =>
   platform.value
-    ? `${channelName(platform.value)} 的推广计划；一个计划可覆盖多个账号`
-    : '跨渠道推广计划总览，便于统一跟进进度'
+    ? `${channelName(platform.value)} 的发布批次；一个批次可覆盖多个账号`
+    : '跨渠道发布批次总览，便于统一跟进进度'
 )
 
 const statusChips = [
@@ -217,10 +221,10 @@ const load = async () => {
 
 const exportList = () => {
   exportCsv(
-    `推广计划-${stamp()}.csv`,
+    `发布批次-${stamp()}.csv`,
     [
-      { title: '计划', value: (r) => r.title },
-      { title: '计划ID', value: (r) => r.id },
+      { title: '批次', value: (r) => r.title },
+      { title: '批次ID', value: (r) => r.id },
       { title: '渠道', value: (r) => channelName(r.platform) },
       { title: '类型', value: (r) => actionLabel(r.action) },
       { title: '账号数', value: (r) => r.accounts.length },
@@ -239,7 +243,7 @@ const goCreate = () => router.push(`/promotion/${route.params.channel}/campaign/
 const goDetail = (row) => router.push(`/promotion/${route.params.channel}/campaign/${row.id}`)
 
 const cancel = async (row) => {
-  await ElMessageBox.confirm(`取消计划「${row.title}」中未完成的任务？`, '确认', { type: 'warning' })
+  await ElMessageBox.confirm(`取消批次「${row.title}」中未完成的任务？`, '确认', { type: 'warning' })
   actingId.value = row.id
   try {
     await campaignsApi.cancel(row.id)
@@ -296,46 +300,6 @@ onUnmounted(() => {
   box-shadow: 0 0 0 3px var(--sau-success-soft);
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--sau-border-subtle);
-}
-
-.status-filter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.chip {
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--sau-border);
-  border-radius: var(--sau-radius-pill);
-  background: var(--sau-surface);
-  color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-
-.chip:hover {
-  border-color: var(--sau-primary-border);
-  color: var(--sau-primary);
-}
-
-.chip.active {
-  background: var(--sau-primary-soft);
-  border-color: var(--sau-primary-border);
-  color: var(--sau-primary);
-}
-
 .plan-cell {
   display: flex;
   flex-direction: column;
@@ -388,11 +352,5 @@ onUnmounted(() => {
 
 .progress-fill.is-success {
   background: var(--sau-success);
-}
-
-.table-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 </style>

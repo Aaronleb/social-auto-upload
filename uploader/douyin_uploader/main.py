@@ -12,8 +12,8 @@ from patchright.async_api import Playwright
 from patchright.async_api import async_playwright
 
 from conf import BASE_DIR, DEBUG_MODE, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
-from uploader.base_video import BaseVideoUploader
-from utils.base_social_media import create_browser_context, set_init_script
+from uploader.base_video import BaseVideoUploader, SubmissionUnknownError
+from utils.base_social_media import create_browser_context, save_storage_state, set_init_script
 from utils.login_qrcode import build_login_qrcode_path
 from utils.login_qrcode import decode_qrcode_from_path
 from utils.login_qrcode import print_terminal_qrcode
@@ -353,7 +353,7 @@ async def douyin_cookie_gen(
             )
             if result["success"]:
                 await asyncio.sleep(2)
-                await context.storage_state(path=account_file)
+                await save_storage_state(context, account_file)
                 # 登录已通过"发布视频"确认成功、storage_state 刚从已登录浏览器抓下来，
                 # 不再用 flaky 的浏览器重检（那正是导致成功被误判为失败的老 bug）。
                 # 只轻量确认文件里有 sessionid。
@@ -693,11 +693,11 @@ class DouYinVideo(DouYinBaseUploader):
         productTitle="",
         thumbnail_portrait_path=None,
         desc: str | None = None,
-        collection_name: str | None = None,
         publish_strategy: str = DOUYIN_PUBLISH_STRATEGY_IMMEDIATE,
         debug: bool = DEBUG_MODE,
         headless: bool = LOCAL_CHROME_HEADLESS,
         declaration: str | None = None,
+        collection_name: str | None = None,
     ):
         super().__init__(
             publish_date=publish_date,
@@ -801,7 +801,7 @@ class DouYinVideo(DouYinBaseUploader):
                 pass
 
     async def _submit_sms_verify_code(self, page: Page, sms_input, code: str, code_file: str) -> bool:
-        douyin_logger.info(_msg("✍️", f"已获取验证码，准备填入: {code}"))
+        douyin_logger.info(_msg("✍️", "已获取验证码，准备填入"))
         await sms_input.click()
         await sms_input.fill(code)
         douyin_logger.info(_msg("✅", "验证码已填入输入框"))
@@ -1103,10 +1103,6 @@ class DouYinVideo(DouYinBaseUploader):
                 await self.set_product_link(page, self.productLink, self.productTitle)
                 douyin_logger.info(_msg("🥳", "商品链接设置完成"))
 
-            # 自主声明：本项目成片含 AI 生成内容（TTS 配音 / AI 字幕 / AI 前贴片），
-            # 按平台合规如实选「内容由AI生成」（与转载等并列，单选，无二级选项、无需填来源）。
-            if not self.declaration:
-                self.declaration = "内容由AI生成"
             await self.apply_self_declaration(page)
 
             # 先归集：此时尚未打开封面弹窗，避免 dy-creator-content-portal 封面浮层拦截合集下拉
@@ -1125,6 +1121,7 @@ class DouYinVideo(DouYinBaseUploader):
                 await self.set_schedule_time_douyin(page, self.publish_date)
 
             sms_prompt_logged = False
+            submitted = False
             while True:
                 try:
                     # 移除会拦截发布按钮点击的新手引导/话题下拉浮层
@@ -1152,6 +1149,7 @@ class DouYinVideo(DouYinBaseUploader):
                     # ── 正常发布流程 ──
                     publish_button = page.get_by_role("button", name="发布", exact=True)
                     if await publish_button.count():
+                        submitted = True
                         await publish_button.click(force=True)
                     await page.wait_for_url(
                         "https://creator.douyin.com/creator-micro/content/manage**",
@@ -1159,14 +1157,18 @@ class DouYinVideo(DouYinBaseUploader):
                     )
                     douyin_logger.success(_msg("🥳", "视频发布成功，小人开心收工"))
                     break
-                except Exception:
+                except Exception as exc:
+                    if submitted:
+                        raise SubmissionUnknownError(
+                            "抖音已点击发布，但结果未知；请先到作品管理确认，避免重复发布"
+                        ) from exc
                     await self.handle_auto_video_cover(page)
                     douyin_logger.info(_msg("🏃", "小人正在冲刺发布视频"))
                     if self.debug:
                         await page.screenshot(full_page=True)
                     await asyncio.sleep(0.5)
 
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
             douyin_logger.success(_msg("🥳", "cookie 更新完毕"))
             await asyncio.sleep(2)
         finally:
@@ -1277,10 +1279,12 @@ class DouYinNote(DouYinBaseUploader):
         if self.publish_strategy == DOUYIN_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
             await self.set_schedule_time_douyin(page, self.publish_date)
 
+        submitted = False
         while True:
             try:
                 publish_button = page.get_by_role("button", name="发布", exact=True)
                 if await publish_button.count():
+                    submitted = True
                     await publish_button.click()
                 await page.wait_for_url(
                     "**/creator-micro/content/manage?enter_from=publish**",
@@ -1288,7 +1292,11 @@ class DouYinNote(DouYinBaseUploader):
                 )
                 douyin_logger.success(_msg("🥳", "图文发布成功，小人开心收工"))
                 break
-            except Exception:
+            except Exception as exc:
+                if submitted:
+                    raise SubmissionUnknownError(
+                        "抖音已点击发布，但图文结果未知；请先到作品管理确认，避免重复发布"
+                    ) from exc
                 douyin_logger.info(_msg("🏃", "小人正在冲刺发布图文"))
                 await asyncio.sleep(0.5)
 
@@ -1316,7 +1324,7 @@ class DouYinNote(DouYinBaseUploader):
             upload_success = True
         finally:
             if upload_success:
-                await context.storage_state(path=self.account_file)
+                await save_storage_state(context, self.account_file)
                 douyin_logger.success(_msg("🥳", "cookie 更新完毕"))
                 await asyncio.sleep(2)
             await context.close()

@@ -12,8 +12,8 @@ from patchright.async_api import Playwright
 from patchright.async_api import async_playwright
 
 from conf import DEBUG_MODE, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
-from uploader.base_video import BaseVideoUploader
-from utils.base_social_media import create_browser_context, set_init_script
+from uploader.base_video import BaseVideoUploader, SubmissionUnknownError
+from utils.base_social_media import create_browser_context, save_storage_state, set_init_script
 from utils.files_times import get_absolute_path
 from utils.login_qrcode import build_login_qrcode_path
 from utils.login_qrcode import decode_qrcode_from_path
@@ -320,7 +320,7 @@ async def get_ks_cookie(
 
             for _ in range(max_checks):
                 if page.url.startswith(KUAISHOU_UPLOAD_URL) or await _is_ks_login_page_gone(page):
-                    await context.storage_state(path=account_file)
+                    await save_storage_state(context, account_file)
                     if await cookie_auth(account_file):
                         kuaishou_logger.success(_msg("🥳", "快手扫码登录成功，小人开心收工"))
                         result = _build_login_result(True, "success", "快手扫码登录成功", account_file, qrcode_info, page.url)
@@ -746,7 +746,7 @@ class KSVideo(KSBaseUploader):
             upload_success = True
         finally:
             if upload_success:
-                await context.storage_state(path=self.account_file)
+                await save_storage_state(context, self.account_file)
                 kuaishou_logger.success(_msg("🥳", "cookie 更新完毕"))
                 await asyncio.sleep(2)
             await context.close()
@@ -862,10 +862,12 @@ class KSNote(KSBaseUploader):
         if self.publish_strategy == KUAISHOU_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
             await self.set_schedule_time(page, self.publish_date)
 
+        submitted = False
         while True:
             try:
                 publish_button = page.get_by_text("发布", exact=True)
                 if await publish_button.count() > 0:
+                    submitted = True
                     await publish_button.click()
 
                 await asyncio.sleep(1)
@@ -877,6 +879,10 @@ class KSNote(KSBaseUploader):
                 kuaishou_logger.success(_msg("🥳", "图文发布成功，小人开心收工"))
                 break
             except Exception as exc:
+                if submitted:
+                    raise SubmissionUnknownError(
+                        "快手已点击发布，但图文结果未知；请先到作品管理确认，避免重复发布"
+                    ) from exc
                 kuaishou_logger.info(_msg("🏃", f"小人正在冲刺发布图文: {exc}"))
                 if self.debug:
                     await page.screenshot(full_page=True)
@@ -914,7 +920,7 @@ class KSNote(KSBaseUploader):
             upload_success = True
         finally:
             if upload_success:
-                await context.storage_state(path=self.account_file)
+                await save_storage_state(context, self.account_file)
                 kuaishou_logger.success(_msg("🥳", "cookie 更新完毕"))
                 await asyncio.sleep(2)
             await context.close()

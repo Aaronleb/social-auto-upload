@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from uuid import uuid4
 
 from patchright.async_api import Locator, Page, Playwright, TimeoutError as BrowserTimeoutError, async_playwright, expect
+from utils.base_social_media import save_storage_state
 
 INSTAGRAM_HOME_URL = "https://www.instagram.com/"
 # 未配置环境变量或 --proxy 时使用系统直连。
@@ -116,7 +117,7 @@ async def instagram_setup(account_file: str | Path, *, handle: bool = False, pro
             await page.goto(INSTAGRAM_HOME_URL + 'accounts/login/', wait_until='domcontentloaded', timeout=120_000)
             # 消息入口仅在人工登录及挑战完成后出现；不按 URL 或登录表单消失宣告成功。
             await page.locator('a[href^="/direct/inbox/"]').wait_for(state='visible', timeout=timeout_seconds * 1000)
-            await context.storage_state(path=str(candidate))
+            await save_storage_state(context, str(candidate))
             if not await instagram_cookie_auth(candidate, proxy=proxy):
                 raise RuntimeError('Instagram 导出的候选状态未通过新会话验证')
             candidate.replace(account_file)
@@ -193,14 +194,10 @@ class InstagramUploader:
         # 中英文首页均观察到这四个导航弹出入口，依次为通知、创建、设置、Meta。
         # 先断言完整组和各入口含 aria-selected 图标再取业务顺序第二项，避免全页任意 nth。
         navigation_popups = page.locator('a._a6hd[href="#"]').filter(has=page.locator('[aria-selected]'))
-        # 实测通知可能晚于导航出现。动作检查期间处理此已知遮挡，避免先检查缺席、
-        # 再点击时才弹出造成竞态；没有提示时不会执行回调，也不添加固定等待。
-        await page.add_locator_handler(notifications, lambda: _dismiss_optional_prompt(notifications, notification_buttons.nth(1)))
-        try:
-            await expect(navigation_popups).to_have_count(4)
-            await navigation_popups.nth(1).click()
-        finally:
-            await page.remove_locator_handler(notifications)
+        await expect(navigation_popups).to_have_count(4)
+        await navigation_popups.nth(1).click()
+        # 通知可能延迟出现，且不一定会触发 locator handler；创建入口打开后主动等待并关闭。
+        await _dismiss_optional_prompt(notifications, notification_buttons.nth(1))
         dialog = page.get_by_role('dialog')
         await expect(dialog).to_have_count(1)
         file_input = dialog.locator(INSTAGRAM_MEDIA_INPUT)
@@ -328,7 +325,7 @@ class InstagramUploader:
                 self.stage = 'publish'
                 await self._publish(page, identity)
                 self.stage = 'save_session'
-                await context.storage_state(path=str(self.account_file))
+                await save_storage_state(context, str(self.account_file))
                 return self.result
             except Exception as error:
                 folder = Path('.local/instagram-errors') / uuid4().hex

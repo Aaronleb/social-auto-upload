@@ -15,8 +15,8 @@ from patchright.async_api import Playwright
 from patchright.async_api import async_playwright
 
 from conf import BASE_DIR, DEBUG_MODE, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
-from uploader.base_video import BaseVideoUploader
-from utils.base_social_media import create_browser_context
+from uploader.base_video import BaseVideoUploader, SubmissionUnknownError
+from utils.base_social_media import create_browser_context, save_storage_state
 from utils.log import tencent_logger
 
 TENCENT_LOGIN_URL = "https://channels.weixin.qq.com"
@@ -426,7 +426,7 @@ async def tencent_cookie_gen(
             )
             if result["success"]:
                 await asyncio.sleep(2)
-                await context.storage_state(path=account_file)
+                await save_storage_state(context, account_file)
                 if not await cookie_auth(account_file):
                     result = _build_login_result(
                         False,
@@ -905,13 +905,12 @@ class TencentBaseUploader(BaseVideoUploader):
         else:
             tencent_logger.warning(_msg("😵", "60s 内未找到可见的发表/草稿按钮，尝试强制继续"))
         # 点发表/草稿
+        submitted = False
         for attempt in range(20):
             try:
                 if await publish_btn.count():
-                    try:
-                        await publish_btn.click(timeout=4000)
-                    except Exception:
-                        await publish_btn.evaluate("el => el.click()")
+                    submitted = True
+                    await publish_btn.click(timeout=4000)
                 if is_draft:
                     await page.wait_for_url("**/post/list**", timeout=5000)
                     tencent_logger.success(_msg("🥳", "视频草稿保存成功"))
@@ -930,6 +929,10 @@ class TencentBaseUploader(BaseVideoUploader):
                     raise Exception("发表后 10s 页面未变化")
                 return
             except Exception as exc:
+                if submitted:
+                    raise SubmissionUnknownError(
+                        "视频号已点击发表，但结果未知；请先到作品管理确认，避免重复发表"
+                    ) from exc
                 current_url = page.url
                 if is_draft and ("post/list" in current_url or "draft" in current_url):
                     tencent_logger.success(_msg("🥳", "视频草稿保存成功"))
@@ -1141,7 +1144,7 @@ class TencentVideo(TencentBaseUploader):
             await self.set_short_title(page, self.title, self.short_title)
             await self.submit_publish(page)
 
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
             tencent_logger.success(_msg("🥳", "cookie 更新完毕"))
         finally:
             await context.close()
@@ -1244,7 +1247,7 @@ class TencentNote(TencentBaseUploader):
 
             await self.submit_publish(page)
 
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
             tencent_logger.success(_msg("🥳", "cookie 更新完毕"))
         finally:
             await context.close()

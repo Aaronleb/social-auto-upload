@@ -20,6 +20,7 @@ from patchright.async_api import Page, Playwright, TimeoutError as PWTimeoutErro
 
 from conf import BASE_DIR, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
 from uploader.base_video import BaseVideoUploader
+from utils.base_social_media import save_storage_state
 from utils.log import baijiahao_logger
 from utils.login_qrcode import build_login_qrcode_path, decode_qrcode_from_path, print_terminal_qrcode, remove_qrcode_file
 
@@ -173,7 +174,7 @@ async def baijiahao_cookie_gen(account_file, qrcode_callback=None, poll_interval
 
             if result["success"]:
                 await asyncio.sleep(2)
-                await context.storage_state(path=account_file)
+                await save_storage_state(context, account_file)
                 baijiahao_logger.success(_msg("🥳", f"cookie 已保存: {account_file}"))
         except Exception as exc:
             result = _build_login_result(False, "failed", str(exc), account_file, current_url=page.url if "page" in locals() else "")
@@ -244,6 +245,7 @@ class BaiJiaHaoVideo(BaseVideoUploader):
         collection_name: str | None = None,
         debug: bool = True,
         headless: bool = LOCAL_CHROME_HEADLESS,
+        declaration: str | None = None,
     ):
         self.title = title
         self.file_path = file_path
@@ -255,6 +257,7 @@ class BaiJiaHaoVideo(BaseVideoUploader):
         self.collection_name = collection_name
         self.debug = debug
         self.headless = headless
+        self.declaration = declaration.strip() if declaration and declaration.strip() else None
         self.local_executable_path = LOCAL_CHROME_PATH
         self.max_title_length = 30
 
@@ -321,7 +324,7 @@ class BaiJiaHaoVideo(BaseVideoUploader):
             await self._submit_publish(page)
 
             # 保存 cookie
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
             baijiahao_logger.success(_msg("🥳", "cookie 更新完毕"))
         finally:
             await context.close()
@@ -461,10 +464,11 @@ class BaiJiaHaoVideo(BaseVideoUploader):
             await self._wait_cover_ready(page)
 
     async def _check_ai_declaration(self, page: Page) -> None:
-        """选择「含AI生成内容」创作声明。
-
-        点击「请选择创作声明」input → 弹出 modal 弹窗 → 点选「含AI生成内容」→ 点「确定」。
-        """
+        """打开创作声明弹窗，设置并确认用户显式选择的声明。"""
+        if not self.declaration:
+            return
+        if self.declaration != "含AI生成内容":
+            raise ValueError("百家号当前仅支持显式选择「含AI生成内容」声明")
         try:
             # 点击创作声明输入框触发弹窗
             trigger = page.locator('input[placeholder="请选择创作声明"]').first
@@ -500,7 +504,7 @@ class BaiJiaHaoVideo(BaseVideoUploader):
                 await page.wait_for_timeout(500)
             except Exception:
                 pass
-            baijiahao_logger.warning(_msg("⚠️", f"选择 AI 声明失败: {exc}"))
+            raise RuntimeError(f"选择 AI 声明失败: {exc}") from exc
 
     async def _apply_collection(self, page: Page) -> None:
         """选择合集（cheetah-select 下拉搜索框）。

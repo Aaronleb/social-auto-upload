@@ -35,7 +35,7 @@ export const channelShort = (id) =>
 /** 渠道内维度页签 */
 export const PROMOTION_TABS = [
   { key: 'overview', title: '概览' },
-  { key: 'campaign', title: '发布任务' },
+  { key: 'campaign', title: '发布批次' },
   { key: 'post', title: '作品' },
   { key: 'account', title: '账号' }
 ]

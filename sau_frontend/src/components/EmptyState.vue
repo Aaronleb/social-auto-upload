@@ -1,5 +1,5 @@
 <template>
-  <div class="empty-state">
+  <div class="empty-state" :class="{ 'is-boxed': boxed }">
     <div class="empty-icon">
       <el-icon><component :is="icon || Box" /></el-icon>
     </div>
@@ -17,7 +17,8 @@ import { Box } from '@element-plus/icons-vue'
 defineProps({
   title: { type: String, default: '暂无数据' },
   desc: { type: String, default: '' },
-  icon: { type: [Object, Function], default: null }
+  icon: { type: [Object, Function], default: null },
+  boxed: { type: Boolean, default: false }
 })
 </script>
 
@@ -27,40 +28,53 @@ defineProps({
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 40px 20px;
+  gap: 5px;
+  padding: 44px 24px;
   text-align: center;
+}
+
+.empty-state.is-boxed {
+  margin: 4px;
+  padding: 36px 24px;
+  border: 1px dashed var(--sau-border-strong);
+  border-radius: var(--sau-radius-md);
+  background: var(--sau-surface-muted);
 }
 
 .empty-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 4px;
-  border-radius: var(--sau-radius-lg);
+  width: 34px;
+  height: 34px;
+  margin-bottom: 5px;
+  border-radius: var(--sau-radius-md);
   background: var(--sau-surface-sunken);
-  border: 1px solid var(--sau-border);
   color: var(--sau-text-muted);
-  font-size: 20px;
+  font-size: 17px;
+}
+
+.is-boxed .empty-icon {
+  background: var(--sau-surface);
+  border: 1px solid var(--sau-border);
 }
 
 .empty-title {
   margin: 0;
   font-size: var(--sau-fs-body);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--sau-text-secondary);
 }
 
 .empty-desc {
   margin: 0;
-  max-width: 44ch;
+  max-width: 46ch;
   font-size: var(--sau-fs-sm);
   line-height: 1.6;
   color: var(--sau-text-muted);
 }
 
 .empty-action {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 </style>

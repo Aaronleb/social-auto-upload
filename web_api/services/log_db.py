@@ -23,6 +23,7 @@ ACTION_RULES: list[tuple[str, str]] = [
     ("/api/xhs/notes", "小红书笔记"),
     ("/api/jobs/publish", "发布任务"),
     ("/api/jobs", "任务"),
+    ("/api/worker", "执行节点"),
     ("/api/accounts/login", "账号登录"),
     ("/api/accounts/check", "账号校验"),
     ("/api/accounts", "账号"),
@@ -189,7 +190,7 @@ def describe(method: str, path: str) -> tuple[str, str]:
     # 目标：取路径里最后一段；集合名（campaigns/jobs...）不算目标
     _COLLECTIONS = {"campaigns", "jobs", "accounts", "media", "logs", "inbox", "settings", "publish"}
     target = parts[-1] if parts and parts[-1] not in _COLLECTIONS else ""
-    if entity == "邮件" or entity == "小红书笔记" or entity == "数据采集" or entity == "定时任务":
+    if entity in {"邮件", "小红书笔记", "数据采集", "定时任务", "执行节点"}:
         target = ""
     if entity == "推广计划" and len(parts) >= 2 and parts[1] in ("cancel", "retry"):
         target = parts[0]

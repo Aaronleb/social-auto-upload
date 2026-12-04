@@ -59,6 +59,7 @@ class PublishJobRequest(BaseModel):
     category: str | None = None
     collection: str | None = None
     declaration: str | None = None
+    content_type: str | None = None
     bgm: str | None = None
     product_link: str | None = None
     product_title: str | None = None
@@ -93,6 +94,7 @@ class PostDraftRequest(BaseModel):
     category: str | None = None
     collection: str | None = None
     declaration: str | None = None
+    content_type: str | None = None
     bgm: str | None = None
     product_link: str | None = None
     product_title: str | None = None

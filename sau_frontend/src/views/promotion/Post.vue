@@ -1,6 +1,9 @@
 <template>
   <div class="page">
-    <PageHeader title="已发布" desc="只看已经发出去的帖子">
+    <PageHeader title="作品" desc="已发布的帖子会汇总在这里，附互动数据快照">
+      <template #sub>
+        <PromotionTabs />
+      </template>
       <template #actions>
         <el-button :loading="loading" @click="load">
           <el-icon class="btn-icon"><Refresh /></el-icon>
@@ -81,6 +84,7 @@ import { inboxApi } from '@/api/inbox'
 import { jobsApi } from '@/api/jobs'
 import { channelName, isSummary } from '@/config/channels'
 import PageHeader from '@/components/PageHeader.vue'
+import PromotionTabs from '@/components/PromotionTabs.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageState from '@/components/PageState.vue'

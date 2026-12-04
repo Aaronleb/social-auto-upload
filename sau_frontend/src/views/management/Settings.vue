@@ -9,71 +9,74 @@
       </template>
     </PageHeader>
 
-    <div class="settings-grid" v-loading="loading">
-      <SectionCard title="API Token" :icon="Lock">
-        <p class="field-desc">
-          服务端设置 <code class="mono">{{ data.auth_env || 'SAU_WEB_TOKEN' }}</code>
-          或 <code class="mono">python -m web_api --token ...</code> 后开启鉴权；登录流会自动附带
-          <code class="mono">?token=</code>。
-        </p>
-
-        <div class="auth-state" :class="data.auth_required ? 'warn' : 'ok'">
-          <el-icon><component :is="data.auth_required ? WarningFilled : CircleCheckFilled" /></el-icon>
-          <span>
-            {{ data.auth_required ? '服务端已开启鉴权，请填写下方 Token' : '服务端当前未开启鉴权（仅建议本机使用）' }}
-          </span>
-        </div>
-
-        <div class="token-row">
-          <el-input
-            v-model="localToken"
-            type="password"
-            show-password
-            clearable
-            placeholder="写入 localStorage，请求时带 Authorization: Bearer"
-            class="token-input"
-          />
-          <el-button type="primary" @click="saveToken">保存</el-button>
-          <el-button @click="clearToken">清除</el-button>
-        </div>
-      </SectionCard>
-
+    <div class="settings-stack" v-loading="loading">
       <SectionCard title="运行信息" :icon="Monitor">
-        <dl class="kv-list">
-          <div class="kv-item">
+        <dl class="info-grid">
+          <div class="info-item">
             <dt>启动命令</dt>
-            <dd><code class="mono">{{ data.bind_hint || '-' }}</code></dd>
+            <dd class="mono">{{ data.bind_hint || '-' }}</dd>
           </div>
-          <div class="kv-item">
+          <div class="info-item">
             <dt>API 文档</dt>
             <dd>
               <el-link type="primary" :href="data.docs_url" target="_blank">{{ data.docs_url }}</el-link>
             </dd>
           </div>
-          <div class="kv-item">
-            <dt>Cookie 目录</dt>
-            <dd><code class="mono">{{ data.cookies_dir || '-' }}</code></dd>
-          </div>
-          <div class="kv-item">
-            <dt>素材目录</dt>
-            <dd><code class="mono">{{ data.media_dir || '-' }}</code></dd>
-          </div>
-          <div class="kv-item">
-            <dt>任务数据库</dt>
-            <dd><code class="mono">{{ data.jobs_db || '-' }}</code></dd>
-          </div>
-          <div class="kv-item">
+          <div class="info-item">
             <dt>上传上限</dt>
             <dd>{{ formatSize(data.max_upload_bytes) }}</dd>
           </div>
-          <div class="kv-item">
+          <div class="info-item">
+            <dt>Cookie 目录</dt>
+            <dd class="mono">{{ data.cookies_dir || '-' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>素材目录</dt>
+            <dd class="mono">{{ data.media_dir || '-' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>任务数据库</dt>
+            <dd class="mono">{{ data.jobs_db || '-' }}</dd>
+          </div>
+          <div class="info-item">
             <dt>默认无头</dt>
             <dd>{{ data.default_headless ? '是' : '否' }}</dd>
           </div>
         </dl>
       </SectionCard>
 
-      <SectionCard class="mail-card" title="每日邮件汇总" :icon="Message">
+      <SectionCard title="API Token" :icon="Lock">
+        <div class="token-card">
+          <div class="token-copy">
+            <p class="field-desc">
+              服务端设置 <code class="mono">{{ data.auth_env || 'SAU_WEB_TOKEN' }}</code>
+              或 <code class="mono">python -m web_api --token ...</code> 后开启鉴权；登录流会自动附带
+              <code class="mono">?token=</code>。
+            </p>
+            <div class="auth-state" :class="data.auth_required ? 'warn' : 'ok'">
+              <el-icon><component :is="data.auth_required ? WarningFilled : CircleCheckFilled" /></el-icon>
+              <span>
+                {{ data.auth_required ? '服务端已开启鉴权，请填写右侧 Token' : '服务端当前未开启鉴权（仅建议本机使用）' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="token-row">
+            <el-input
+              v-model="localToken"
+              type="password"
+              show-password
+              clearable
+              placeholder="写入 localStorage，请求时带 Authorization: Bearer"
+              class="token-input"
+            />
+            <el-button type="primary" @click="saveToken">保存</el-button>
+            <el-button @click="clearToken">清除</el-button>
+          </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="每日邮件汇总" :icon="Message">
         <p class="field-desc">
           在设定的本地时间之后，把<strong>昨天</strong>的发布结果、新建计划和互动同步发到邮箱。
           服务当天没开着的话，启动后会补发一次。密码请填 SMTP 授权码，QQ / 163 需要先在网页邮箱里开启 SMTP。
@@ -91,20 +94,6 @@
         </div>
 
         <el-form label-position="top" class="mail-form">
-          <el-form-item label="每日发送">
-            <el-switch v-model="mailForm.enabled" :disabled="isLocked('enabled')" />
-            <span class="switch-label">{{ mailForm.enabled ? '已开启' : '未开启' }}</span>
-          </el-form-item>
-          <el-form-item label="发送时间">
-            <el-time-picker
-              v-model="mailForm.sendAt"
-              format="HH:mm"
-              value-format="HH:mm"
-              :clearable="false"
-              :disabled="isLocked('hour') || isLocked('minute')"
-              placeholder="选择时间"
-            />
-          </el-form-item>
           <el-form-item label="SMTP 服务器">
             <el-input v-model="mailForm.smtp_host" :disabled="isLocked('smtp_host')" placeholder="例如 smtp.qq.com" />
           </el-form-item>
@@ -139,7 +128,23 @@
           <el-form-item label="发件人">
             <el-input v-model="mailForm.from_addr" :disabled="isLocked('from_addr')" placeholder="name@example.com" />
           </el-form-item>
-          <el-form-item label="收件人">
+          <el-form-item label="每日发送">
+            <div class="switch-line">
+              <el-switch v-model="mailForm.enabled" :disabled="isLocked('enabled')" />
+              <span class="switch-label">{{ mailForm.enabled ? '已开启' : '未开启' }}</span>
+            </div>
+          </el-form-item>
+          <el-form-item label="发送时间">
+            <el-time-picker
+              v-model="mailForm.sendAt"
+              format="HH:mm"
+              value-format="HH:mm"
+              :clearable="false"
+              :disabled="isLocked('hour') || isLocked('minute')"
+              placeholder="选择时间"
+            />
+          </el-form-item>
+          <el-form-item label="收件人" class="span-1">
             <el-input
               v-model="mailForm.to_addrs"
               :disabled="isLocked('to_addrs')"
@@ -148,7 +153,7 @@
           </el-form-item>
         </el-form>
 
-        <div class="token-row">
+        <div class="form-actions">
           <el-button type="primary" :loading="mailSaving" @click="saveMail">保存</el-button>
           <el-button :loading="mailTesting" @click="sendTest">发送测试信</el-button>
           <el-button :loading="mailSending" @click="sendDigest">立即发送昨日汇总</el-button>
@@ -333,21 +338,15 @@ onMounted(load)
 
 <style scoped>
 .btn-icon {
-  margin-right: 4px;
+  margin-right: 5px;
   font-size: 14px;
 }
 
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sau-space-4);
-  align-items: start;
-}
-
-@media (max-width: 1100px) {
-  .settings-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 
 .field-desc {
@@ -357,22 +356,115 @@ onMounted(load)
   color: var(--sau-text-muted);
 }
 
-.field-desc code,
-.kv-item code {
+.field-desc code {
   padding: 1px 5px;
   border-radius: var(--sau-radius-xs);
   background: var(--sau-surface-sunken);
   color: var(--sau-text-secondary);
+  font-size: 11px;
 }
 
-.auth-state {
+/* 运行信息：发丝线网格 */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--sau-border-subtle);
+  border-radius: var(--sau-radius-md);
+  background: var(--sau-surface);
+  overflow: hidden;
+}
+
+@media (max-width: 1100px) {
+  .info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.info-item {
+  min-width: 0;
+  padding: 10px 12px;
+  border-right: 1px solid var(--sau-border-subtle);
+  border-bottom: 1px solid var(--sau-border-subtle);
+}
+
+.info-item:nth-child(3n) {
+  border-right: none;
+}
+
+.info-item:nth-last-child(-n + 3) {
+  border-bottom: none;
+}
+
+@media (max-width: 1100px) {
+  .info-item:nth-child(3n) {
+    border-right: 1px solid var(--sau-border-subtle);
+  }
+
+  .info-item:nth-child(2n) {
+    border-right: none;
+  }
+}
+
+.info-item dt {
+  margin-bottom: 3px;
+  font-size: var(--sau-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--sau-text-muted);
+}
+
+.info-item dd {
+  margin: 0;
+  font-size: var(--sau-fs-sm);
+  color: var(--sau-text);
+  word-break: break-all;
+}
+
+.info-item dd.mono {
+  font-size: 11px;
+  color: var(--sau-text-secondary);
+}
+
+/* Token 卡：左说明右操作 */
+.token-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.token-copy {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.token-copy .field-desc {
+  margin-bottom: 10px;
+}
+
+.token-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border-radius: var(--sau-radius-md);
+  flex: 0 1 460px;
+  min-width: 280px;
+}
+
+.token-input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.auth-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: var(--sau-radius-sm);
   font-size: var(--sau-fs-sm);
+  font-weight: 500;
 }
 
 .auth-state.ok {
@@ -385,64 +477,49 @@ onMounted(load)
   color: var(--sau-warning);
 }
 
-.token-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.token-input {
-  flex: 1;
-  min-width: 220px;
-}
-
-.kv-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.kv-item {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--sau-border-subtle);
-  font-size: var(--sau-fs-sm);
-}
-
-.kv-item:last-child {
-  border-bottom: 0;
-}
-
-.kv-item dt {
-  color: var(--sau-text-muted);
-}
-
-.kv-item dd {
-  margin: 0;
-  color: var(--sau-text-secondary);
-  word-break: break-all;
-}
-
-.mail-card {
-  grid-column: 1 / -1;
-}
-
+/* 邮件表单：三列 */
 .mail-form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 16px;
+  margin-top: 14px;
+}
+
+.mail-form :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+
+.mail-form :deep(.el-select),
+.mail-form :deep(.el-date-editor.el-input) {
+  width: 100%;
+}
+
+.switch-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--sau-control-h);
 }
 
 .switch-label {
-  margin-left: 10px;
   font-size: var(--sau-fs-sm);
   color: var(--sau-text-secondary);
 }
 
-@media (max-width: 800px) {
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+@media (max-width: 1100px) {
+  .mail-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
   .mail-form {
     grid-template-columns: minmax(0, 1fr);
   }

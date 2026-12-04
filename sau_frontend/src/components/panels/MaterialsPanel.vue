@@ -29,7 +29,7 @@
       </template>
     </PageHeader>
 
-    <!-- 上传区 -->
+    <!-- 上传区：细长投放条 -->
     <section class="panel upload-panel">
       <el-upload
         drag
@@ -45,12 +45,13 @@
             <strong>拖拽文件到此处，或点击选择</strong>
             <span>支持视频与图片，单文件上限 512MB</span>
           </div>
+          <span class="upload-cta">选择文件</span>
         </div>
       </el-upload>
       <el-progress
         v-if="uploadPercent !== null"
         :percentage="uploadPercent"
-        :stroke-width="6"
+        :stroke-width="4"
         class="upload-progress"
       />
     </section>
@@ -119,11 +120,12 @@
             </div>
             <div class="asset-body">
               <strong class="asset-name" :title="item.name">{{ item.name }}</strong>
-              <span class="cell-sub">{{ formatSize(item.size) }} · {{ shortTime(item.created_at) }}</span>
-            </div>
-            <div class="asset-ops">
-              <el-button size="small" type="primary" plain @click="useInPublish(item)">选用</el-button>
-              <el-button size="small" @click="remove(item)">删除</el-button>
+              <span class="asset-meta">{{ formatSize(item.size) }} · {{ shortTime(item.created_at) }}</span>
+              <div class="asset-ops">
+                <el-button link type="primary" @click="useInPublish(item)">选用</el-button>
+                <span class="op-sep" />
+                <el-button link class="op-danger" @click="remove(item)">删除</el-button>
+              </div>
             </div>
           </article>
         </div>
@@ -347,49 +349,65 @@ onMounted(load)
 }
 
 .upload-panel {
-  padding: 12px;
+  padding: 8px;
+}
+
+.uploader {
+  display: block;
+}
+
+.uploader :deep(.el-upload) {
+  display: block;
+  width: 100%;
 }
 
 .uploader :deep(.el-upload-dragger) {
-  padding: 6px;
+  display: block;
+  padding: 0;
   border: 1px dashed var(--sau-border-strong);
   border-radius: var(--sau-radius-md);
-  background: var(--sau-surface-sunken);
+  background: var(--sau-surface-muted);
   transition: border-color 0.16s ease, background-color 0.16s ease;
 
   &:hover {
     border-color: var(--sau-primary);
     background: var(--sau-primary-soft);
+
+    .upload-cta {
+      border-color: var(--sau-primary);
+      color: var(--sau-primary);
+    }
   }
 }
 
 .upload-hero {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 18px 12px;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
 }
 
 .upload-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
-  border-radius: var(--sau-radius-lg);
+  border-radius: var(--sau-radius-md);
   background: var(--sau-surface);
   border: 1px solid var(--sau-border);
   color: var(--sau-primary);
-  font-size: 19px;
+  font-size: 16px;
 }
 
 .upload-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  text-align: left;
-  line-height: 1.45;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.4;
 
   strong {
     font-size: var(--sau-fs-body);
@@ -398,59 +416,38 @@ onMounted(load)
   }
 
   span {
-    font-size: var(--sau-fs-sm);
+    font-size: var(--sau-fs-xs);
     color: var(--sau-text-muted);
   }
 }
 
+.upload-cta {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--sau-border-strong);
+  border-radius: var(--sau-radius-sm);
+  background: var(--sau-surface);
+  color: var(--sau-text-secondary);
+  font-size: var(--sau-fs-xs);
+  font-weight: 500;
+  transition: all 0.16s ease;
+}
+
 .upload-progress {
-  margin-top: 10px;
-  padding: 0 4px;
+  margin-top: 6px;
+  padding: 0 2px;
 }
 
 .toolbar.is-search-only {
   justify-content: flex-end;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--sau-border-subtle);
-}
-
 .kind-filter {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   flex-wrap: wrap;
-}
-
-.chip {
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--sau-border);
-  border-radius: var(--sau-radius-pill);
-  background: var(--sau-surface);
-  color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.16s ease;
-
-  &:hover {
-    border-color: var(--sau-primary-border);
-    color: var(--sau-primary);
-  }
-
-  &.active {
-    background: var(--sau-primary-soft);
-    border-color: var(--sau-primary-border);
-    color: var(--sau-primary);
-  }
 }
 
 .right-actions {
@@ -460,14 +457,14 @@ onMounted(load)
 }
 
 .search {
-  width: 200px;
+  width: 210px;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
   gap: 12px;
-  padding: 16px 18px;
+  padding: 14px;
 }
 
 .asset-card {
@@ -481,59 +478,84 @@ onMounted(load)
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 
   &:hover {
-    border-color: var(--sau-primary-border);
+    border-color: var(--sau-border-strong);
     box-shadow: var(--sau-shadow-sm);
+  }
+
+  &:hover .check {
+    opacity: 1;
   }
 }
 
 .check {
   position: absolute;
-  top: 8px;
-  left: 10px;
+  top: 6px;
+  left: 6px;
   z-index: 2;
-  padding: 2px;
+  display: grid;
+  place-items: center;
+  height: 20px;
+  padding: 0 2px;
   border-radius: var(--sau-radius-xs);
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--sau-border);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.asset-card:hover .check,
+.check:focus-within {
+  opacity: 1;
+}
+
+.check :deep(.el-checkbox) {
+  height: 16px;
 }
 
 .thumb {
   display: grid;
   place-items: center;
-  height: 128px;
+  aspect-ratio: 4 / 3;
   background: var(--sau-surface-sunken);
   border-bottom: 1px solid var(--sau-border-subtle);
+  overflow: hidden;
 }
 
 .thumb-img {
   width: 100%;
-  height: 128px;
+  height: 100%;
+  transition: transform 0.24s ease;
+}
+
+.asset-card:hover .thumb-img {
+  transform: scale(1.02);
 }
 
 .kind-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 5px;
+  padding: 3px 8px;
   border-radius: var(--sau-radius-pill);
   background: var(--sau-surface);
   border: 1px solid var(--sau-border);
   color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-xs);
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .asset-body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px 0;
+  gap: 2px;
+  padding: 9px 10px 10px;
   min-width: 0;
 }
 
 .asset-name {
-  font-size: var(--sau-fs-body);
+  font-size: var(--sau-fs-sm);
   font-weight: 500;
   color: var(--sau-text);
   white-space: nowrap;
@@ -541,10 +563,36 @@ onMounted(load)
   text-overflow: ellipsis;
 }
 
+.asset-meta {
+  font-family: var(--sau-font-mono);
+  font-size: 10px;
+  color: var(--sau-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .asset-ops {
   display: flex;
-  gap: 6px;
-  padding: 10px 12px 12px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--sau-border-subtle);
+}
+
+.op-sep {
+  width: 1px;
+  height: 10px;
+  background: var(--sau-border);
+}
+
+.op-danger {
+  color: var(--sau-text-muted);
+}
+
+.op-danger:hover {
+  color: var(--sau-danger);
 }
 
 .row-thumb {

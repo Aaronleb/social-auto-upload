@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import asyncio
+import os
 import sys
+import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List
 
@@ -11,6 +15,65 @@ SOCIAL_MEDIA_TENCENT = "tencent"
 SOCIAL_MEDIA_TIKTOK = "tiktok"
 SOCIAL_MEDIA_BILIBILI = "bilibili"
 SOCIAL_MEDIA_KUAISHOU = "kuaishou"
+
+
+async def save_storage_state(context, account_file: str | Path) -> Path:
+    destination = Path(account_file).expanduser().resolve()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f"{destination.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        await context.storage_state(path=str(temporary))
+        if not temporary.is_file() or temporary.stat().st_size < 2:
+            raise RuntimeError("浏览器未生成有效的账号会话文件")
+        temporary.chmod(0o600)
+        temporary.replace(destination)
+        destination.chmod(0o600)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return destination
+
+
+def _lock_native(file_obj) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        file_obj.seek(0)
+        if not file_obj.read(1):
+            file_obj.write(b"\0")
+            file_obj.flush()
+        file_obj.seek(0)
+        msvcrt.locking(file_obj.fileno(), msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(file_obj.fileno(), fcntl.LOCK_EX)
+
+
+def _unlock_native(file_obj) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        file_obj.seek(0)
+        msvcrt.locking(file_obj.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(file_obj.fileno(), fcntl.LOCK_UN)
+
+
+@asynccontextmanager
+async def account_file_lock(account_file: str | Path):
+    account_path = Path(account_file).expanduser().resolve()
+    lock_path = account_path.with_name(account_path.name + ".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    file_obj = lock_path.open("a+b")
+    lock_path.chmod(0o600)
+    try:
+        await asyncio.to_thread(_lock_native, file_obj)
+        yield
+    finally:
+        _unlock_native(file_obj)
+        file_obj.close()
 
 
 def get_supported_social_media() -> List[str]:

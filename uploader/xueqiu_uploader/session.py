@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from patchright.async_api import Page, async_playwright, expect
 
 from conf import LOCAL_CHROME_PATH
+from utils.base_social_media import save_storage_state
 from uploader.xueqiu_uploader.constants import XUEQIU_HOME_URL
 
 
@@ -58,7 +59,7 @@ async def login_xueqiu_account(account_file: str | Path, expected_name=None, tim
             if binding.exists() and load_xueqiu_identity(account_file)["uid"] != identity["uid"]:
                 raise RuntimeError("当前雪球账号与已绑定账号不同，请使用新的 --account")
             account_file.parent.mkdir(parents=True, exist_ok=True)
-            await context.storage_state(path=str(account_file))
+            await save_storage_state(context, str(account_file))
             binding.write_text(json.dumps(identity, ensure_ascii=False, indent=2), encoding="utf-8")
             return {"success": True, "account_file": str(account_file), "identity": identity}
         finally:

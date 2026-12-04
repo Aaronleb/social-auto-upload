@@ -32,6 +32,7 @@ def register(platform_parsers):
     alipay_upload_video_parser.add_argument("--tags", default="", help="Comma-separated tags, such as tag1,tag2")
     alipay_upload_video_parser.add_argument("--thumbnail", type=existing_file_path, help="Optional cover image path")
     alipay_upload_video_parser.add_argument("--collection", default=None, help="Optional collection name to add the work into (must already exist)")
+    alipay_upload_video_parser.add_argument("--declaration", choices=["内容由AI生成"], help="Explicit content declaration")
     add_runtime_flags(alipay_upload_video_parser)
 
 
@@ -46,6 +47,7 @@ class AlipayVideoUploadRequest:
     collection_name: str | None = None
     debug: bool = True
     headless: bool = True
+    declaration: str | None = None
 
 
 async def login_alipay_account(account_name: str, headless: bool = True, qrcode_callback=None) -> dict:
@@ -78,6 +80,7 @@ async def upload_alipay_video(request: AlipayVideoUploadRequest) -> Path:
         collection_name=request.collection_name,
         debug=request.debug,
         headless=request.headless,
+        declaration=request.declaration,
     )
     await app.main()
     return account_file
@@ -108,6 +111,7 @@ async def run(args):
             collection_name=args.collection,
             debug=args.debug,
             headless=args.headless,
+            declaration=args.declaration,
         )
         await upload_alipay_video(request)
         print(f"Alipay video upload submitted: {request.video_file}")

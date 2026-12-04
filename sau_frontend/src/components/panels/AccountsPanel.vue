@@ -88,7 +88,7 @@
           </el-table-column>
           <el-table-column label="状态" width="110">
             <template #default="{ row }">
-              <el-tag :type="statusType(row.status)" effect="plain">{{ statusLabel(row.status) }}</el-tag>
+              <el-tag :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="Cookie 路径" min-width="260" show-overflow-tooltip>
@@ -124,7 +124,7 @@
         <p class="dialog-p">完成后回到本页点击「刷新」。</p>
       </template>
       <template v-else>
-        <el-form label-width="88px">
+        <el-form label-position="top">
           <el-form-item label="平台">
             <el-select v-model="loginForm.platform" style="width: 100%" :disabled="loginRunning">
               <el-option
@@ -137,10 +137,13 @@
           </el-form-item>
           <el-form-item label="账号别名">
             <el-input v-model="loginForm.account" placeholder="例如 creator" :disabled="loginRunning" />
+            <div class="field-hint">用于区分同平台的多个账号，也会写进 cookie 文件名</div>
           </el-form-item>
           <el-form-item label="无头模式">
-            <el-switch v-model="loginForm.headless" :disabled="loginRunning" />
-            <span class="hint">关闭后将弹出浏览器窗口</span>
+            <div class="switch-line">
+              <el-switch v-model="loginForm.headless" :disabled="loginRunning" />
+              <span class="hint">关闭后将弹出浏览器窗口，便于扫码</span>
+            </div>
           </el-form-item>
         </el-form>
         <div v-if="qrcodeUrl || loginMessage" class="qrbox">
@@ -363,45 +366,11 @@ onMounted(async () => {
   font-size: 14px;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--sau-border-subtle);
-}
-
 .platform-filter {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-}
-
-.chip {
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--sau-border);
-  border-radius: var(--sau-radius-pill);
-  background: var(--sau-surface);
-  color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.16s ease;
-
-  &:hover {
-    border-color: var(--sau-primary-border);
-    color: var(--sau-primary);
-  }
-
-  &.active {
-    background: var(--sau-primary-soft);
-    border-color: var(--sau-primary-border);
-    color: var(--sau-primary);
-  }
 }
 
 .search {
@@ -448,12 +417,6 @@ onMounted(async () => {
   color: var(--sau-text-secondary);
 }
 
-.table-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .dialog-p {
   margin: 0 0 10px;
   color: var(--sau-text-secondary);
@@ -472,9 +435,15 @@ onMounted(async () => {
 }
 
 .hint {
-  margin-left: 10px;
   color: var(--sau-text-muted);
-  font-size: var(--sau-fs-sm);
+  font-size: var(--sau-fs-xs);
+}
+
+.switch-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--sau-control-h);
 }
 
 .qrbox {

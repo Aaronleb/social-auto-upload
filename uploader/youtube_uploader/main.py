@@ -17,8 +17,8 @@ from pathlib import Path
 from patchright.async_api import Page, Playwright, async_playwright
 
 from conf import DEBUG_MODE
-from uploader.base_video import BaseVideoUploader
-from utils.base_social_media import set_init_script
+from uploader.base_video import BaseVideoUploader, SubmissionUnknownError
+from utils.base_social_media import save_storage_state, set_init_script
 from utils.log import youtube_logger
 
 try:
@@ -85,7 +85,7 @@ async def youtube_cookie_gen(account_file, headless: bool = False):
                 break
             await asyncio.sleep(1)
         if ok:
-            await context.storage_state(path=account_file)
+            await save_storage_state(context, account_file)
             youtube_logger.success(_msg("✅", f"YouTube 登录态已保存: {account_file}"))
         else:
             youtube_logger.error(_msg("😵", "等待登录超时，未保存登录态"))
@@ -197,6 +197,28 @@ class YouTubeVideo(BaseVideoUploader):
         self.debug = debug
         self.headless = headless
 
+    async def submit_publish(self, page: Page) -> None:
+        button = page.locator("#done-button").first
+        try:
+            await button.wait_for(state="visible", timeout=15000)
+        except Exception as exc:
+            raise RuntimeError("未找到 YouTube 发布按钮，尚未提交") from exc
+        try:
+            await button.click()
+            await page.wait_for_timeout(4000)
+            link = page.locator("a[href*='youtu.be'], a[href*='watch?v=']").first
+            video_url = await link.get_attribute("href") if await link.count() else ""
+        except Exception as exc:
+            raise SubmissionUnknownError(
+                "YouTube 已点击发布，但结果未知；请先到 YouTube Studio 内容列表确认"
+            ) from exc
+        if not video_url:
+            raise SubmissionUnknownError(
+                "YouTube 已点击发布，但未取得作品链接，结果未知；请先到 YouTube Studio 内容列表确认"
+            )
+        await _click_if_present(page, "ytcp-button:has-text('Close'), ytcp-button:has-text('关闭'), #close-button", 8000)
+        youtube_logger.success(_msg("🥳", f"发布完成（{self.visibility}） {video_url}"))
+
     async def upload(self, playwright: Playwright) -> None:
         browser = await playwright.chromium.launch(
             headless=self.headless, channel="chrome",
@@ -302,27 +324,16 @@ class YouTubeVideo(BaseVideoUploader):
         # 10.5) 关键：等上传真正传完再发布。浏览器上传靠窗口开着传，
         #       传到一半就点发布+关浏览器 = 上传被掐断卡在中途（如 76%）。
         youtube_logger.info(_msg("📤", "等待上传完成（传完才发布）…"))
-        await _wait_upload_complete(page)
+        if not await _wait_upload_complete(page):
+            raise TimeoutError("YouTube 上传未完成，尚未提交发布")
 
         # 11) 发布
         await page.wait_for_timeout(1200)
-        if not await _click_if_present(page, "#done-button", 15000):
-            youtube_logger.warning(_msg("🤔", "未找到发布按钮，可能上传未到可发布进度；请在窗口里手动发布"))
-        else:
-            await page.wait_for_timeout(4000)
-            video_url = ""
-            try:
-                link = page.locator("a[href*='youtu.be'], a[href*='watch?v=']").first
-                if await link.count():
-                    video_url = await link.get_attribute("href") or ""
-            except Exception:
-                pass
-            await _click_if_present(page, "ytcp-button:has-text('Close'), ytcp-button:has-text('关闭'), #close-button", 8000)
-            youtube_logger.success(_msg("🥳", f"发布完成（{self.visibility}）{(' ' + video_url) if video_url else ''}"))
+        await self.submit_publish(page)
 
         # 刷新 cookie
         try:
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
         except Exception:
             pass
         await page.wait_for_timeout(2000)

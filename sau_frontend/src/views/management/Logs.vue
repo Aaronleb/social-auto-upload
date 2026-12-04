@@ -36,10 +36,8 @@
         </template>
 
         <el-table :data="logs">
-          <el-table-column label="时间" width="150">
-            <template #default="{ row }">
-              <span class="cell-sub">{{ fullTime(row.ts) }}</span>
-            </template>
+          <el-table-column label="时间" width="160" class-name="time-cell">
+            <template #default="{ row }">{{ fullTime(row.ts) }}</template>
           </el-table-column>
           <el-table-column label="动作" min-width="160">
             <template #default="{ row }">
@@ -58,10 +56,8 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="耗时" width="90" align="right">
-            <template #default="{ row }">
-              <span class="cell-sub">{{ row.duration_ms }} ms</span>
-            </template>
+          <el-table-column label="耗时" width="100" align="right" class-name="num">
+            <template #default="{ row }">{{ row.duration_ms }} ms</template>
           </el-table-column>
         </el-table>
       </PageState>

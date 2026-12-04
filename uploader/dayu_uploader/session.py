@@ -8,6 +8,7 @@ from pathlib import Path
 from patchright.async_api import Page, async_playwright, expect
 
 from conf import LOCAL_CHROME_PATH
+from utils.base_social_media import save_storage_state
 
 DAYU_HOME_URL = "https://mp.dayu.com/dashboard/index"
 DAYU_VIDEO_URL = "https://mp.dayu.com/dashboard/video/write"
@@ -59,7 +60,7 @@ async def login_dayu_account(account_file: str | Path, expected_name: str | None
             if identity_file.exists() and load_dayu_identity(account_file)["wmid"] != identity["wmid"]:
                 raise RuntimeError("当前大鱼号与已绑定主体不同，拒绝覆盖原账号；请使用新的 --account")
             account_file.parent.mkdir(parents=True, exist_ok=True)
-            await context.storage_state(path=str(account_file))
+            await save_storage_state(context, str(account_file))
             identity_file.write_text(json.dumps(identity, ensure_ascii=False, indent=2), encoding="utf-8")
             return {"success": True, "account_file": str(account_file), "identity": identity}
         finally:

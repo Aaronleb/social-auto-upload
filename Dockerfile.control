@@ -1,0 +1,54 @@
+# 方案 B 控制面：只跑 UI + API + 任务队列，不装 Chromium。
+# 发布由本机 `sau worker --server ... --token ...` 执行。
+
+# ---------- 前端构建 ----------
+FROM node:22.21.1 AS builder
+
+WORKDIR /app/sau_frontend
+
+RUN npm config set registry https://registry.npmmirror.com
+
+COPY sau_frontend/package.json sau_frontend/package-lock.json* ./
+RUN npm install
+
+COPY sau_frontend .
+ENV VITE_API_BASE_URL=/api
+RUN npm run build
+
+
+# ---------- 运行时（无浏览器） ----------
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ENV PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    SAU_EXECUTION_MODE=remote
+
+RUN pip config set global.index-url https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
+
+COPY pyproject.toml README.md ./
+COPY sau_cli.py conf.example.py ./
+COPY sau_commands ./sau_commands
+COPY uploader ./uploader
+COPY utils ./utils
+COPY myUtils ./myUtils
+COPY web_api ./web_api
+
+# 控制面仍装 [web] 依赖（含 opencv-headless 等），但不安装 Chromium
+RUN pip install -e ".[web]"
+
+COPY --from=builder /app/sau_frontend/dist /app/sau_frontend/dist
+
+RUN cp conf.example.py conf.py \
+    && mkdir -p /app/cookies /app/media/web_uploads /app/db /app/logs
+
+ENV SAU_WEB_TOKEN=""
+
+EXPOSE 5409
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5409/api/health', timeout=3).status==200 else 1)"
+
+CMD ["python", "-m", "web_api", "--host", "0.0.0.0", "--port", "5409"]

@@ -8,12 +8,13 @@ import os
 import re
 import time
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 from patchright.async_api import Page, Playwright, TimeoutError as PWTimeoutError, async_playwright
 
 from conf import BASE_DIR, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
 from uploader.base_video import BaseVideoUploader
-from utils.base_social_media import set_init_script
+from utils.base_social_media import save_storage_state, set_init_script
 from utils.log import alipay_logger
 from utils.login_qrcode import build_login_qrcode_path
 from utils.login_qrcode import decode_qrcode_from_path
@@ -29,6 +30,11 @@ ALIPAY_POSTS_URL = "https://c.alipay.com/page/content-creation/posts"
 
 def _msg(emoji: str, text: str) -> str:
     return f"{emoji} {text}"
+
+
+def _safe_url_for_log(url: str) -> str:
+    parts = urlsplit(url or "")
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
 
 def _build_login_result(success: bool, status: str, message: str, account_file: str, qrcode: dict | None = None, current_url: str = "") -> dict:
@@ -193,7 +199,7 @@ async def alipay_cookie_gen(account_file, qrcode_callback=None, poll_interval: i
 
             if result["success"]:
                 await asyncio.sleep(2)
-                await context.storage_state(path=account_file)
+                await save_storage_state(context, account_file)
                 # 登录结束，轻量确认 cookie 文件里有点东西
                 try:
                     _d = _json.load(open(account_file))
@@ -281,6 +287,7 @@ class AlipayVideo(BaseVideoUploader):
         collection_name: str | None = None,
         debug: bool = True,
         headless: bool = LOCAL_CHROME_HEADLESS,
+        declaration: str | None = None,
     ):
         self.title = title
         self.file_path = file_path
@@ -291,6 +298,7 @@ class AlipayVideo(BaseVideoUploader):
         self.collection_name = collection_name
         self.debug = debug
         self.headless = headless
+        self.declaration = declaration.strip() if declaration and declaration.strip() else None
         self.local_executable_path = LOCAL_CHROME_PATH
         self.max_title_length = 30
 
@@ -418,17 +426,22 @@ class AlipayVideo(BaseVideoUploader):
             alipay_logger.warning(_msg("😵", f"选择合集失败，跳过归集继续发布: {exc}"))
 
     async def check_ai_label(self, page: Page) -> None:
+        if not self.declaration:
+            return
+        if self.declaration != "内容由AI生成":
+            raise ValueError("支付宝生活号当前仅支持显式选择「内容由AI生成」声明")
         # 作者声明是 radio 组（默认"内容无需标注"NO_STATEMENT），用 radio.check() 选中"内容由AI生成"(A_AG3)
         ai_label = page.locator('label.antd5-radio-wrapper', has_text="内容由AI生成").first
         try:
-            if await ai_label.count():
-                radio = ai_label.locator('input[type="radio"]').first
-                await radio.scroll_into_view_if_needed()
-                await radio.check(timeout=5000)
-                await page.wait_for_timeout(500)
-                alipay_logger.success(_msg("🏷️", "已勾选「内容由AI生成」"))
+            if not await ai_label.count():
+                raise RuntimeError("未找到「内容由AI生成」声明选项")
+            radio = ai_label.locator('input[type="radio"]').first
+            await radio.scroll_into_view_if_needed()
+            await radio.check(timeout=5000)
+            await page.wait_for_timeout(500)
+            alipay_logger.success(_msg("🏷️", "已勾选「内容由AI生成」"))
         except Exception as exc:
-            alipay_logger.warning(_msg("😵", f"勾选「内容由AI生成」失败: {exc}"))
+            raise RuntimeError(f"勾选「内容由AI生成」失败: {exc}") from exc
 
     async def wait_for_upload_complete(self, page: Page, timeout: int = 1800) -> None:
         # 等待"确认发布"按钮变为可点击（视频上传+转码完成）
@@ -666,12 +679,12 @@ class AlipayVideo(BaseVideoUploader):
                     pass
             if req_events:
                 alipay_logger.info(_msg("🧾", f"提交阶段请求事件 {len(req_events)} 条（最近10条）"))
-                for m, u, b in req_events[-10:]:
-                    alipay_logger.info(_msg("🧾", f"REQ {m} {u} | {b}"))
+                for m, u, _ in req_events[-10:]:
+                    alipay_logger.info(_msg("🧾", f"REQ {m} {_safe_url_for_log(u)}"))
             if net_events:
                 alipay_logger.info(_msg("🧾", f"提交阶段网络事件 {len(net_events)} 条（最近10条）"))
-                for m, u, s, b in net_events[-10:]:
-                    alipay_logger.info(_msg("🧾", f"{m} {s} {u} | {b}"))
+                for m, u, s, _ in net_events[-10:]:
+                    alipay_logger.info(_msg("🧾", f"{m} {s} {_safe_url_for_log(u)}"))
 
     async def upload(self, playwright: Playwright) -> None:
         alipay_logger.info(_msg("🧍", "先检查 cookie 和视频文件"))
@@ -697,7 +710,7 @@ class AlipayVideo(BaseVideoUploader):
             await self.wait_for_upload_complete(page)
             await self.submit_publish(page)
 
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
             alipay_logger.success(_msg("🥳", "cookie 更新完毕"))
         finally:
             await context.close()

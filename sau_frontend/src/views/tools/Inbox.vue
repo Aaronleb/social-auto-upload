@@ -35,40 +35,40 @@
     </div>
 
     <!-- 同步目标 -->
-    <section class="panel target-bar">
-      <div class="target-fields">
-        <div class="field">
-          <span class="field-label">平台</span>
-          <el-select v-model="filters.platform" clearable placeholder="全部" class="w-160">
-            <el-option v-for="p in platforms" :key="p.id" :label="p.name" :value="p.id" />
-          </el-select>
-        </div>
-        <div class="field">
-          <span class="field-label">账号</span>
-          <el-select
-            v-model="filters.account"
-            clearable
-            filterable
-            placeholder="全部"
-            class="w-200"
-          >
-            <el-option
-              v-for="a in filteredAccounts"
-              :key="a.account"
-              :label="a.account"
-              :value="a.account"
-            />
-          </el-select>
-        </div>
-        <div class="field">
-          <span class="field-label">无头浏览器</span>
-          <el-switch v-model="headless" />
-        </div>
+    <section class="panel filter-bar">
+      <div class="filter-field">
+        <label>平台</label>
+        <el-select v-model="filters.platform" clearable placeholder="全部" class="w-160">
+          <el-option v-for="p in platforms" :key="p.id" :label="p.name" :value="p.id" />
+        </el-select>
       </div>
-      <p v-if="!filters.platform || !filters.account" class="target-hint">
-        <el-icon><InfoFilled /></el-icon>
-        同步前请选择具体平台与账号
-      </p>
+      <div class="filter-field">
+        <label>账号</label>
+        <el-select
+          v-model="filters.account"
+          clearable
+          filterable
+          placeholder="全部"
+          class="w-200"
+        >
+          <el-option
+            v-for="a in filteredAccounts"
+            :key="a.account"
+            :label="a.account"
+            :value="a.account"
+          />
+        </el-select>
+      </div>
+      <div class="filter-field">
+        <label>无头浏览器</label>
+        <el-switch v-model="headless" />
+      </div>
+      <div class="filter-end">
+        <p v-if="!filters.platform || !filters.account" class="target-hint">
+          <el-icon><InfoFilled /></el-icon>
+          同步前请选择具体平台与账号
+        </p>
+      </div>
     </section>
 
     <SectionCard :padded="false" title="数据视图" :icon="DataLine">
@@ -185,7 +185,7 @@
           <el-table v-if="runs.length" :data="runs" size="small">
             <el-table-column label="类型" width="90">
               <template #default="{ row }">
-                <el-tag size="small" effect="plain">{{ runKind(row.kind) }}</el-tag>
+                <el-tag size="small">{{ runKind(row.kind) }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="平台" width="110">
@@ -466,34 +466,6 @@ onUnmounted(() => {
   width: 200px;
 }
 
-.target-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-}
-
-.target-fields {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-.field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.field-label {
-  font-size: var(--sau-fs-sm);
-  color: var(--sau-text-muted);
-  white-space: nowrap;
-}
-
 .target-hint {
   display: inline-flex;
   align-items: center;
@@ -501,6 +473,7 @@ onUnmounted(() => {
   margin: 0;
   font-size: var(--sau-fs-sm);
   color: var(--sau-text-muted);
+  white-space: nowrap;
 }
 
 .target-hint .el-icon {

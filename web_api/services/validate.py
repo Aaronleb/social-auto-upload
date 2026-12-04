@@ -58,21 +58,25 @@ async def validate_publish_payload(payload: dict, *, check_cookie: bool = True) 
         if tid is None:
             raise ValueError("tid is required for bilibili upload-video")
 
-    from sau_commands.arguments import resolve_account_file
+    from web_api.services.execution import is_remote
 
-    account_file = resolve_account_file(platform, account)
-    if not account_file.exists():
-        raise ValueError(
-            f"账号未登录或 cookie 不存在：{platform}/{account}。"
-            f"请先在账号管理扫码登录，或执行 `sau {platform} login --account {account}`"
-        )
+    # Remote control plane has no cookies/browser; the local sau worker validates them.
+    if not is_remote():
+        from sau_commands.arguments import resolve_account_file
 
-    if check_cookie:
-        result = await account_service.check_account(platform, account)
-        if not result.get("valid"):
+        account_file = resolve_account_file(platform, account)
+        if not account_file.exists():
             raise ValueError(
-                f"账号 cookie 无效或已过期：{platform}/{account}，请重新登录"
+                f"账号未登录或 cookie 不存在：{platform}/{account}。"
+                f"请先在账号管理扫码登录，或执行 `sau {platform} login --account {account}`"
             )
+
+        if check_cookie:
+            result = await account_service.check_account(platform, account)
+            if not result.get("valid"):
+                raise ValueError(
+                    f"账号 cookie 无效或已过期：{platform}/{account}，请重新登录"
+                )
 
     if action == "upload-video":
         media = get_media(payload["file_id"])
@@ -136,6 +140,8 @@ def build_cli_hint(payload: dict) -> str:
             parts.append(f"--tid {payload['tid']}")
         if payload.get("declaration"):
             parts.append(f'--declaration "{payload["declaration"]}"')
+        if payload.get("content_type"):
+            parts.append(f'--content-type "{payload["content_type"]}"')
         if payload.get("collection"):
             parts.append(f'--collection "{payload["collection"]}"')
         if payload.get("product_link"):

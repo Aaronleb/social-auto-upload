@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, patch
 
 from web_api.services import campaign_db, job_db
 from web_api.services import campaigns as campaign_service
+from web_api.services.jobs import JobStore
 
 
 def _payload(account: str = "acc") -> dict:
@@ -97,6 +98,24 @@ class CampaignStoreTests(unittest.TestCase):
         self.assertEqual(detail["counts"]["success"], 1)
         self.assertEqual(detail["counts"]["failed"], 1)
         self.assertEqual(len(detail["jobs"]), 2)
+
+    def test_retry_preserves_campaign_membership(self):
+        campaign = campaign_db.create_campaign(
+            platform="douyin",
+            action="upload-video",
+            title="重试计划",
+            description="",
+            payload=_payload(),
+            accounts=["a1"],
+        )
+        self._insert_job(campaign["id"], "a1", "failed")
+
+        retried = asyncio.run(JobStore().retry_job(f"{campaign['id']}-a1"))
+
+        self.assertEqual(retried["campaign_id"], campaign["id"])
+        detail = campaign_service.get_detail(campaign["id"])
+        self.assertEqual(detail["counts"]["queued"], 1)
+        self.assertEqual(detail["counts"]["failed"], 1)
 
     def test_create_rolls_back_when_nothing_queued(self):
         body = SimpleNamespace(

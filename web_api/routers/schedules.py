@@ -54,6 +54,9 @@ async def list_runs(limit: int = Query(30, ge=1, le=100)):
 
 @router.post("")
 async def create_schedule(body: ScheduleUpsertRequest):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     platform, account = _prepare(body)
     try:
         created = schedule_db.create_schedule(
@@ -109,6 +112,9 @@ async def remove_schedule(schedule_id: str):
 
 @router.post("/{schedule_id}/run")
 async def run_now(schedule_id: str):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     if busy():
         raise HTTPException(status_code=409, detail="已有定时任务在执行")
     schedule = schedule_db.try_begin(schedule_id)

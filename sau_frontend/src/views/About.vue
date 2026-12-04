@@ -90,11 +90,11 @@ code.mono {
 }
 
 .about-list li {
-  display: flex;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 9px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--sau-border-subtle);
   font-size: var(--sau-fs-sm);
 
@@ -104,6 +104,11 @@ code.mono {
 
   span {
     color: var(--sau-text-muted);
+  }
+
+  code.mono {
+    justify-self: start;
+    font-size: 11px;
   }
 }
 

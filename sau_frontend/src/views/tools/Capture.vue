@@ -14,11 +14,16 @@
       <span>{{ hint }}</span>
     </div>
 
-    <section class="panel target-bar">
-      <div class="target-fields">
-        <div class="field">
-          <span class="field-label">登录账号</span>
-          <el-select v-model="form.account" :placeholder="`选择已登录的${channelLabel}账号`" filterable>
+    <section class="panel">
+      <div class="filter-bar">
+        <div class="filter-field">
+          <label>登录账号</label>
+          <el-select
+            v-model="form.account"
+            :placeholder="`选择已登录的${channelLabel}账号`"
+            filterable
+            class="w-190"
+          >
             <el-option
               v-for="item in platformAccounts"
               :key="item.account"
@@ -27,48 +32,48 @@
             />
           </el-select>
         </div>
-        <div v-if="supportsProfile" class="field grow">
-          <span class="field-label">目标账号</span>
+        <div v-if="supportsProfile" class="filter-field is-grow">
+          <label>目标账号</label>
           <el-input
             v-model="form.profile"
             clearable
-            placeholder="小红书号、昵称、用户 ID 或主页链接；留空抓当前账号"
+            placeholder="小红书号 / 昵称 / 用户 ID / 主页链接，留空抓当前账号"
           />
         </div>
-        <div class="field narrow">
-          <span class="field-label">最低点赞</span>
-          <el-input v-model="form.minLiked" clearable placeholder="不限" />
+        <div class="filter-field">
+          <label>最低点赞</label>
+          <el-input v-model="form.minLiked" clearable placeholder="不限" class="w-90" />
         </div>
-        <div class="field">
-          <span class="field-label">创建时间起</span>
+        <div class="filter-field">
+          <label>创建时间</label>
           <el-date-picker
             v-model="form.postedFrom"
             type="date"
             value-format="YYYY-MM-DD"
-            placeholder="不限"
+            placeholder="起"
             clearable
-            style="width: 100%"
+            class="w-130"
           />
-        </div>
-        <div class="field">
-          <span class="field-label">创建时间止</span>
+          <span class="range-sep">–</span>
           <el-date-picker
             v-model="form.postedTo"
             type="date"
             value-format="YYYY-MM-DD"
-            placeholder="不限"
+            placeholder="止"
             clearable
-            style="width: 100%"
+            class="w-130"
           />
         </div>
-        <div class="field switch-field">
-          <span class="field-label">无头模式</span>
+        <div class="filter-field">
+          <label>无头模式</label>
           <el-switch v-model="form.headless" />
         </div>
+        <div class="filter-end">
+          <el-button type="primary" :loading="syncing" :disabled="!form.account" @click="sync">
+            开始抓取
+          </el-button>
+        </div>
       </div>
-      <el-button type="primary" :loading="syncing" :disabled="!form.account" @click="sync">
-        开始抓取
-      </el-button>
     </section>
 
     <SectionCard title="已抓取的来源" :icon="User">
@@ -105,12 +110,12 @@
           </template>
         </el-table-column>
         <el-table-column label="类型" width="90" prop="item_type" />
-        <el-table-column label="赞" width="80" prop="liked_count" />
-        <el-table-column label="藏" width="80" prop="collected_count" />
-        <el-table-column label="评" width="80" prop="comment_count" />
-        <el-table-column label="转发" width="80" prop="share_count" />
+        <el-table-column label="赞" width="76" align="right" class-name="num" label-class-name="num" prop="liked_count" />
+        <el-table-column label="藏" width="76" align="right" class-name="num" label-class-name="num" prop="collected_count" />
+        <el-table-column label="评" width="76" align="right" class-name="num" label-class-name="num" prop="comment_count" />
+        <el-table-column label="转发" width="76" align="right" class-name="num" label-class-name="num" prop="share_count" />
         <el-table-column label="作者" min-width="120" prop="author" />
-        <el-table-column label="创建时间" min-width="160" prop="posted_at" />
+        <el-table-column label="创建时间" min-width="150" prop="posted_at" class-name="time-cell" />
         <el-table-column label="简介" min-width="240" show-overflow-tooltip prop="desc" />
       </el-table>
     </SectionCard>
@@ -309,63 +314,31 @@ watch(
 
 <style scoped>
 .btn-icon {
-  margin-right: 4px;
+  margin-right: 5px;
+  font-size: 14px;
 }
 
-.hint-banner {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin-bottom: var(--sau-space-4);
-  padding: 10px 12px;
-  border-radius: var(--sau-radius-md);
-  background: var(--sau-surface-sunken);
-  color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-sm);
-  line-height: 1.6;
+.w-90 {
+  width: 90px;
 }
 
-.target-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  margin-bottom: var(--sau-space-4);
-  padding: 10px 12px;
+.w-130 {
+  width: 130px;
 }
 
-.target-fields {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
+.w-190 {
+  width: 190px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 180px;
+.filter-field.is-grow {
+  flex: 1 1 300px;
+  max-width: 460px;
 }
 
-.field.grow {
-  flex: 1;
-  min-width: 280px;
-}
-
-.field.narrow {
-  width: 120px;
-  min-width: 120px;
-}
-
-.field-label {
-  font-size: var(--sau-fs-sm);
+.range-sep {
   color: var(--sau-text-muted);
-}
-
-.switch-field {
-  min-width: 88px;
+  font-size: var(--sau-fs-sm);
+  flex-shrink: 0;
 }
 
 .item-link {

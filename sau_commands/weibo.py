@@ -32,6 +32,8 @@ def register(platform_parsers):
     weibo_upload_video_parser.add_argument("--tags", default="", help="Comma-separated tags, such as tag1,tag2")
     weibo_upload_video_parser.add_argument("--thumbnail", type=existing_file_path, help="Optional cover image path (<5MB)")
     weibo_upload_video_parser.add_argument("--collection", default=None, help="Optional collection name")
+    weibo_upload_video_parser.add_argument("--content-type", choices=["原创", "二创"], help="Explicit content type")
+    weibo_upload_video_parser.add_argument("--declaration", choices=["含AI生成内容"], help="Explicit content declaration")
     add_runtime_flags(weibo_upload_video_parser)
 
 
@@ -46,6 +48,8 @@ class WeiboVideoUploadRequest:
     collection_name: str | None = None
     debug: bool = True
     headless: bool = True
+    declaration: str | None = None
+    content_type: str | None = None
 
 
 async def login_weibo_account(account_name: str, headless: bool = True, qrcode_callback=None) -> dict:
@@ -78,6 +82,8 @@ async def upload_weibo_video(request: WeiboVideoUploadRequest) -> Path:
         collection_name=request.collection_name,
         debug=request.debug,
         headless=request.headless,
+        declaration=request.declaration,
+        content_type=request.content_type,
     )
     await app.main()
     return account_file
@@ -108,6 +114,8 @@ async def run(args):
             collection_name=args.collection,
             debug=args.debug,
             headless=args.headless,
+            declaration=args.declaration,
+            content_type=args.content_type,
         )
         await upload_weibo_video(request)
         print(f"Weibo video upload submitted: {request.video_file}")

@@ -262,7 +262,7 @@ sau dayu upload-article --account <account_name> --title "如何阅读作品数�
 - 大鱼号文章使用 `title + content-file + source`，正文保存在 HTML、Markdown 或 TXT 文件中
 - Bilibili CLI 不要求用户手动安装 `biliup`
 - 首次运行相关命令时，程序会自动下载 `biliup`
-- 后续运行会自动检查上游 release 并更新
+- 后续运行优先复用本地运行时；需要更新时可删除 `~/.social-auto-upload/tools/biliup/` 后重新运行，下载会校验上游 release 提供的 SHA-256
 - Bilibili 登录建议由用户自己在本地真实终端里执行；如果终端二维码显示不完整，可以直接打开当前目录下的 `qrcode.png` 扫码
 
 ### 方式 2：使用 examples

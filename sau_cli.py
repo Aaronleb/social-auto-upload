@@ -9,8 +9,10 @@ from typing import Sequence
 from sau_commands import (
     article, douyin, kuaishou, xiaohongshu, bilibili, tencent, alipay, weibo,
     hupu, facebook, facebook_page, instagram, youtube, baijiahao, dayu, xueqiu, zhihu, wechat,
+    worker,
 )
 from sau_commands.arguments import resolve_account_file
+from utils.base_social_media import account_file_lock
 
 
 PLATFORMS = {
@@ -41,13 +43,20 @@ def build_parser() -> argparse.ArgumentParser:
     platform_parsers = parser.add_subparsers(dest="platform", required=True)
     for platform in PLATFORMS.values():
         platform.register(platform_parsers)
+    worker.register(platform_parsers)
     return parser
 
 
 async def dispatch(args: argparse.Namespace) -> int:
     """只按平台分发，不在入口重复平台的业务判断。"""
+    if args.platform == "worker":
+        return await worker.run(args)
     if args.platform not in PLATFORMS:
         raise RuntimeError(f"Unsupported platform: {args.platform}")
+    if getattr(args, "account", None):
+        account_file = resolve_account_file(args.platform, args.account)
+        async with account_file_lock(account_file):
+            return await PLATFORMS[args.platform].run(args)
     return await PLATFORMS[args.platform].run(args)
 
 

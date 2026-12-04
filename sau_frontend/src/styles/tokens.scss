@@ -1,98 +1,112 @@
 /* ============================================================
    Design tokens —— 全站唯一视觉来源
    颜色 / 间距 / 圆角 / 阴影 / 层级 / 排版
+
+   基调：暖纸底 + 墨黑字 + 单一墨青信号色。
+   不使用大面积彩色，饱和度只留给状态与平台标识。
    ============================================================ */
 
 :root {
   color-scheme: light;
 
   /* ---------- 品牌色（墨青 teal） ---------- */
-  --sau-primary: #0f766e;
-  --sau-primary-hover: #115e59;
-  --sau-primary-active: #0b4a46;
-  --sau-primary-soft: #e7f2f0;
-  --sau-primary-soft-strong: #d3e9e5;
-  --sau-primary-border: #b6dcd6;
+  --sau-primary: #0e7c70;
+  --sau-primary-hover: #0a665c;
+  --sau-primary-active: #084f47;
+  --sau-primary-soft: #e9f3f1;
+  --sau-primary-soft-strong: #d5e9e5;
+  --sau-primary-border: #b9d8d2;
+  --sau-primary-ink: #08413c;
 
   /* ---------- 语义色 ---------- */
-  --sau-success: #12805c;
-  --sau-success-soft: #e6f5ef;
-  --sau-warning: #b45309;
-  --sau-warning-soft: #fdf2e3;
-  --sau-danger: #c4453c;
-  --sau-danger-soft: #fdeceb;
-  --sau-info: #667085;
-  --sau-info-soft: #f2f4f7;
+  --sau-success: #16795f;
+  --sau-success-soft: #e7f3ee;
+  --sau-warning: #97600f;
+  --sau-warning-soft: #faf0e1;
+  --sau-danger: #b8413a;
+  --sau-danger-soft: #fbeceb;
+  --sau-info: #5a6570;
+  --sau-info-soft: #eff1f2;
 
-  /* ---------- 中性色 ---------- */
-  --sau-bg: #f4f6f8;
+  /* ---------- 中性色（暖纸） ---------- */
+  --sau-bg: #f4f3ef;
   --sau-surface: #ffffff;
-  --sau-surface-muted: #fafbfc;
-  --sau-surface-sunken: #f7f9fa;
-  --sau-border: #e6eaef;
-  --sau-border-strong: #d7dde5;
-  --sau-border-subtle: #eef1f4;
+  --sau-surface-muted: #fbfaf7;
+  --sau-surface-sunken: #f2f1ec;
+  --sau-border: #e6e3db;
+  --sau-border-strong: #d3cfc4;
+  --sau-border-subtle: #eeece5;
 
-  --sau-text: #101828;
-  --sau-text-secondary: #475467;
-  --sau-text-muted: #7a8699;
+  --sau-text: #17191a;
+  --sau-text-secondary: #444a4a;
+  --sau-text-muted: #757b7b;
   --sau-text-inverse: #ffffff;
 
-  /* ---------- 侧栏（墨青 ink） ---------- */
-  --sau-sider-bg: #0c1a1c;
-  --sau-sider-bg-deep: #081214;
-  --sau-sider-border: rgba(148, 190, 185, 0.12);
-  --sau-sider-text: rgba(226, 238, 236, 0.72);
+  /* ---------- 侧栏（深墨绿） ---------- */
+  --sau-sider-bg: #0f1917;
+  --sau-sider-bg-deep: #0a1210;
+  --sau-sider-border: rgba(154, 194, 186, 0.14);
+  --sau-sider-text: rgba(228, 238, 235, 0.74);
   --sau-sider-text-strong: #ffffff;
-  --sau-sider-icon: rgba(226, 238, 236, 0.62);
-  --sau-sider-hover: rgba(148, 190, 185, 0.10);
-  --sau-sider-active-bg: rgba(20, 184, 166, 0.16);
-  --sau-sider-accent: #2dd4bf;
-  --sau-sider-group: rgba(226, 238, 236, 0.42);
+  --sau-sider-icon: rgba(228, 238, 235, 0.58);
+  --sau-sider-hover: rgba(160, 200, 192, 0.09);
+  --sau-sider-active-bg: rgba(72, 199, 181, 0.13);
+  --sau-sider-accent: #5ed3c2;
+  --sau-sider-group: rgba(228, 238, 235, 0.40);
 
   /* ---------- 圆角 ---------- */
-  --sau-radius-xs: 4px;
-  --sau-radius-sm: 6px;
-  --sau-radius-md: 8px;
-  --sau-radius-lg: 10px;
-  --sau-radius-xl: 14px;
+  --sau-radius-xs: 3px;
+  --sau-radius-sm: 5px;
+  --sau-radius-md: 6px;
+  --sau-radius-lg: 8px;
+  --sau-radius-xl: 12px;
   --sau-radius-pill: 999px;
 
   /* ---------- 阴影 ---------- */
-  --sau-shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --sau-shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
-  --sau-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08), 0 1px 3px rgba(16, 24, 40, 0.04);
-  --sau-shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 8px rgba(16, 24, 40, 0.06);
-  --sau-focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.16);
+  --sau-shadow-xs: 0 1px 1px rgba(23, 25, 26, 0.03);
+  --sau-shadow-sm: 0 1px 2px rgba(23, 25, 26, 0.05), 0 1px 1px rgba(23, 25, 26, 0.03);
+  --sau-shadow-md: 0 6px 16px rgba(23, 25, 26, 0.08), 0 1px 3px rgba(23, 25, 26, 0.04);
+  --sau-shadow-lg: 0 18px 44px rgba(23, 25, 26, 0.14), 0 2px 8px rgba(23, 25, 26, 0.05);
+  --sau-focus-ring: 0 0 0 3px rgba(14, 124, 112, 0.14);
 
-  /* ---------- 间距 ---------- */
+  /* ---------- 间距（4 的倍数） ---------- */
   --sau-space-1: 4px;
   --sau-space-2: 8px;
   --sau-space-3: 12px;
   --sau-space-4: 16px;
   --sau-space-5: 20px;
   --sau-space-6: 24px;
+  --sau-space-7: 28px;
   --sau-space-8: 32px;
+  --sau-space-10: 40px;
 
   /* ---------- 结构尺寸 ---------- */
-  --sau-sider-width: 232px;
-  --sau-sider-collapsed: 64px;
-  --sau-header-height: 44px;
-  --sau-tabs-height: 32px;
-  --sau-content-pad-x: 14px;
-  --sau-content-pad-y: 10px;
+  --sau-sider-width: 228px;
+  --sau-sider-collapsed: 60px;
+  --sau-header-height: 48px;
+  --sau-tabs-height: 36px;
+  --sau-content-pad-x: 20px;
+  --sau-content-pad-y: 16px;
+  --sau-content-max: 1560px;
+  --sau-control-h: 30px;
 
   /* ---------- 排版 ---------- */
   --sau-font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
-  --sau-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sau-font-display: 'Outfit', -apple-system, BlinkMacSystemFont, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --sau-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
 
-  --sau-fs-page-title: 16px;
+  --sau-fs-display: 24px;
+  --sau-fs-page-title: 19px;
   --sau-fs-card-title: 13px;
   --sau-fs-body: 13px;
   --sau-fs-sm: 12px;
   --sau-fs-xs: 11px;
-  --sau-fs-metric: 22px;
+  --sau-fs-metric: 27px;
+
+  --sau-lh-tight: 1.25;
+  --sau-lh-body: 1.55;
 
   /* ---------- 层级 ---------- */
   --sau-z-sticky: 100;

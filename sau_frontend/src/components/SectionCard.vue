@@ -35,12 +35,19 @@ defineProps({
 .head-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
 }
 
 .head-icon {
-  font-size: 15px;
-  color: var(--sau-primary);
+  font-size: 14px;
+  color: var(--sau-text-muted);
+  flex-shrink: 0;
+}
+
+.head-title h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

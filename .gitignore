@@ -204,6 +204,9 @@ cookiesFile
 uploadFile
 videoFile
 media/web_uploads/
+verify_code.txt
+ks_debug/
+debug_tencent_*.png
 
 /uploader/bilibili_uploader/qrcode.png
 

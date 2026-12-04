@@ -29,19 +29,34 @@
           </el-table-column>
           <el-table-column label="网页登录" width="110">
             <template #default="{ row }">
-              <el-tag size="small" :type="row.web_login ? 'success' : 'info'" effect="plain">
+              <el-tag size="small" :type="row.web_login ? 'success' : 'info'">
                 {{ row.web_login ? '支持' : 'CLI' }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column label="视频" width="90">
-            <template #default="{ row }">{{ row.supports_video ? '支持' : '-' }}</template>
+            <template #default="{ row }">
+              <span class="cap" :class="{ on: row.supports_video }">
+                <i />
+                {{ row.supports_video ? '支持' : '—' }}
+              </span>
+            </template>
           </el-table-column>
           <el-table-column label="图文" width="90">
-            <template #default="{ row }">{{ row.supports_note ? '支持' : '-' }}</template>
+            <template #default="{ row }">
+              <span class="cap" :class="{ on: row.supports_note }">
+                <i />
+                {{ row.supports_note ? '支持' : '—' }}
+              </span>
+            </template>
           </el-table-column>
           <el-table-column label="定时" width="90">
-            <template #default="{ row }">{{ row.supports_schedule ? '支持' : '-' }}</template>
+            <template #default="{ row }">
+              <span class="cap" :class="{ on: row.supports_schedule }">
+                <i />
+                {{ row.supports_schedule ? '支持' : '—' }}
+              </span>
+            </template>
           </el-table-column>
           <el-table-column label="扩展字段" min-width="260">
             <template #default="{ row }">
@@ -50,7 +65,7 @@
                   v-for="f in row.extra_fields || []"
                   :key="f"
                   size="small"
-                  effect="plain"
+
                   type="info"
                 >
                   {{ f }}
@@ -94,6 +109,30 @@ onMounted(load)
 .btn-icon {
   margin-right: 4px;
   font-size: 14px;
+}
+
+.cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--sau-fs-sm);
+  color: var(--sau-text-muted);
+}
+
+.cap i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #cfccc3;
+  flex-shrink: 0;
+}
+
+.cap.on {
+  color: var(--sau-text-secondary);
+}
+
+.cap.on i {
+  background: var(--sau-success);
 }
 
 .platform-cell {

@@ -1,4 +1,8 @@
-"""Persistent publish job queue with a single asyncio worker."""
+"""Persistent publish job queue.
+
+local mode  — single in-process asyncio worker (default)
+remote mode — queue only; `sau worker` claims jobs via /api/worker/*
+"""
 from __future__ import annotations
 
 import asyncio
@@ -9,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from web_api.services import job_db
+from web_api.services.execution import is_remote
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +22,7 @@ class JobStore:
     def __init__(self) -> None:
         self._queue: asyncio.Queue[str] = asyncio.Queue()
         self._worker_task: asyncio.Task | None = None
+        self._reclaim_task: asyncio.Task | None = None
         self._current_run_task: asyncio.Task | None = None
         self._lock = asyncio.Lock()
         self._current_job_id: str | None = None
@@ -26,6 +32,19 @@ class JobStore:
     def start(self) -> None:
         self._stopping = False
         job_db.init_db()
+        if is_remote():
+            if self._reclaim_task is None or self._reclaim_task.done():
+                self._reclaim_task = asyncio.create_task(
+                    self._reclaim_loop(), name="web-api-lease-reclaim"
+                )
+            if not self._started:
+                self._started = True
+                logger.info(
+                    "Remote execution mode: publish jobs wait for sau worker (%s queued)",
+                    job_db.count_queued(),
+                )
+            return
+
         if self._worker_task is None or self._worker_task.done():
             self._worker_task = asyncio.create_task(self._worker_loop(), name="web-api-job-worker")
         if not self._started:
@@ -42,7 +61,7 @@ class JobStore:
                 await self._current_run_task
             except asyncio.CancelledError:
                 pass
-        if self._current_job_id:
+        if self._current_job_id and not is_remote():
             job = job_db.get_job(self._current_job_id)
             if job and job.get("status") == "running":
                 await self._set_status(
@@ -51,12 +70,13 @@ class JobStore:
                     error="interrupted by worker stop",
                 )
             self._current_job_id = None
-        if self._worker_task and not self._worker_task.done():
-            self._worker_task.cancel()
-            try:
-                await self._worker_task
-            except asyncio.CancelledError:
-                pass
+        for task in (self._worker_task, self._reclaim_task):
+            if task and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
 
     def list_jobs(
         self,
@@ -92,10 +112,13 @@ class JobStore:
             "result": None,
             "error": None,
             "campaign_id": campaign_id,
+            "lease_owner": None,
+            "lease_expires_at": None,
         }
         async with self._lock:
             job_db.insert_job(job)
-        await self._queue.put(job_id)
+        if not is_remote():
+            await self._queue.put(job_id)
         return dict(job)
 
     async def cancel_job(self, job_id: str) -> dict:
@@ -111,6 +134,8 @@ class JobStore:
             status="cancelled",
             error="cancelled by user",
             result=None,
+            lease_owner=None,
+            lease_expires_at=None,
             updated_at=datetime.now(timezone.utc).isoformat(),
         )
         if not updated:
@@ -132,7 +157,7 @@ class JobStore:
         payload = dict(job.get("payload") or {})
         if not payload:
             raise ValueError("job payload is empty")
-        return await self.enqueue(payload)
+        return await self.enqueue(payload, campaign_id=job.get("campaign_id"))
 
     async def _set_status(self, job_id: str, status: str, **extra: Any) -> None:
         async with self._lock:
@@ -145,6 +170,16 @@ class JobStore:
             if "error" in extra:
                 fields["error"] = extra["error"]
             job_db.update_job(job_id, **fields)
+
+    async def _reclaim_loop(self) -> None:
+        while True:
+            try:
+                n = job_db.reclaim_expired_leases()
+                if n:
+                    logger.info("Reclaimed %s expired worker lease(s)", n)
+            except Exception:  # noqa: BLE001
+                logger.exception("Lease reclaim failed")
+            await asyncio.sleep(15)
 
     async def _worker_loop(self) -> None:
         while True:

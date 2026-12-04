@@ -4,6 +4,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 
+class SubmissionUnknownError(RuntimeError):
+    """The submit action was issued, but the platform outcome could not be verified."""
+
+
 class BaseVideoUploader:
     SUPPORTED_VIDEO_EXTENSIONS = {
         ".mp4",

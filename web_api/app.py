@@ -23,6 +23,7 @@ from web_api.routers import (
     media,
     posts,
     settings,
+    worker,
     xhs_notes,
 )
 from web_api.schemas import ApiResponse
@@ -37,8 +38,10 @@ from web_api.services.post_db import DB_PATH as POSTS_DB_PATH
 from web_api.services.post_db import init_db as init_post_db
 from web_api.services.capture_db import init_db as init_capture_db
 from web_api.services.xhs_notes_db import init_db as init_xhs_notes_db
+from web_api.services.execution import execution_mode, is_remote
 from web_api.services.jobs import job_store
 from web_api.services.job_db import DB_PATH
+from web_api.services import worker_registry
 
 FRONTEND_DIST = Path(BASE_DIR) / "sau_frontend" / "dist"
 APP_VERSION = "0.5.0"
@@ -55,9 +58,12 @@ async def lifespan(_: FastAPI):
     init_log_db()
     job_store.start()
     digest_scheduler.start()
-    pull_scheduler.start()
+    # Remote control plane never opens Chromium for scheduled pulls.
+    if not is_remote():
+        pull_scheduler.start()
     yield
-    await pull_scheduler.stop()
+    if not is_remote():
+        await pull_scheduler.stop()
     await digest_scheduler.stop()
     await job_store.stop()
 
@@ -117,6 +123,7 @@ app.include_router(inbox.router, prefix="/api")
 app.include_router(xhs_notes.router, prefix="/api")
 app.include_router(capture.router, prefix="/api")
 app.include_router(schedules.router, prefix="/api")
+app.include_router(worker.router, prefix="/api")
 
 
 @app.get("/api/health")
@@ -130,6 +137,8 @@ async def health():
             "version": APP_VERSION,
             "frontend_dist": FRONTEND_DIST.is_dir(),
             "auth_required": auth_required(),
+            "execution_mode": execution_mode(),
+            "workers_online": worker_registry.online_count(),
         }
     )
 

@@ -1,6 +1,6 @@
 <template>
   <div class="layout" :class="{ collapsed: isCollapse }">
-    <!-- ============ 侧栏：六个功能模块 ============ -->
+    <!-- ============ 侧栏：功能模块 ============ -->
     <aside class="sider">
       <div class="brand">
         <div class="mark">SAU</div>
@@ -20,7 +20,11 @@
           :class="{ active: item.active }"
           :title="isCollapse ? item.title : undefined"
         >
-          <span v-if="item.mark" class="rail-mark" :style="item.color ? { background: item.color } : undefined">
+          <span
+            v-if="item.mark"
+            class="rail-mark"
+            :style="item.color ? { '--ch': item.color } : undefined"
+          >
             {{ item.mark }}
           </span>
           <el-icon v-else class="rail-icon"><component :is="item.icon" /></el-icon>
@@ -69,7 +73,7 @@
           <button class="icon-btn" type="button" aria-label="接口文档" title="接口文档" @click="openDocs">
             <el-icon><Document /></el-icon>
           </button>
-          <el-button type="primary" size="small" @click="goPublish">
+          <el-button type="primary" @click="goPublish">
             <el-icon class="btn-icon"><Upload /></el-icon>
             新建发布
           </el-button>
@@ -102,6 +106,7 @@ import {
   VideoCamera
 } from '@element-plus/icons-vue'
 import { CHANNELS, SUMMARY_CHANNEL } from '@/config/channels'
+import { buildModules } from '@/config/navigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -112,6 +117,7 @@ const appVersion = '0.5.0'
 let timer = null
 
 const promotionTail = (path) => {
+  if (path.includes('/overview')) return 'overview'
   if (path.includes('/campaign/create')) return 'campaign/create'
   if (path.includes('/campaign')) return 'campaign'
   return 'post'
@@ -138,18 +144,7 @@ const modules = computed(() => {
   const path = route.path
   const channel = path.startsWith('/promotion') ? route.params.channel || lastChannel.value : lastChannel.value
   const capturePlatform = path.startsWith('/tools/capture') ? route.params.platform || 'xiaohongshu' : 'xiaohongshu'
-  const creativePath = path.startsWith('/creatives') ? path : '/creatives/all'
-  const onJobs = path.startsWith('/management/jobs')
-  const managePath = path.startsWith('/management') && !onJobs ? path.split('?')[0] : '/management/accounts'
-  return [
-    { title: '推广', to: `/promotion/${channel || 'summary'}/post`, active: path.startsWith('/promotion') },
-    { title: '素材', to: creativePath, active: path.startsWith('/creatives') },
-    { title: '互动', to: '/tools/inbox', active: path.startsWith('/tools/inbox') },
-    { title: '采集', to: `/tools/capture/${capturePlatform}`, active: path.startsWith('/tools/capture') },
-    { title: '任务队列', to: '/management/jobs', active: onJobs },
-    { title: '定时任务', to: '/schedules', active: path.startsWith('/schedules') },
-    { title: '管理', to: managePath, active: path.startsWith('/management') && !onJobs }
-  ]
+  return buildModules({ path, lastChannel: channel, capturePlatform })
 })
 
 const sideNav = computed(() => {
@@ -167,14 +162,14 @@ const sideNav = computed(() => {
   }
   if (path.startsWith('/creatives')) {
     const libs = [
+      { title: '内容库', mark: '文', to: '/creatives/posts', icon: Notebook },
       { title: '全部素材', mark: '全', to: '/creatives/all', icon: Files },
       { title: '视频', mark: '视', to: '/creatives/video', icon: VideoCamera },
       { title: '图片', mark: '图', to: '/creatives/image', icon: Picture },
-      { title: '其他', mark: '其', to: '/creatives/file', icon: Files },
-      { title: '帖子库', mark: '帖', to: '/creatives/posts', icon: Notebook }
+      { title: '其他素材', mark: '其', to: '/creatives/file', icon: Files }
     ]
     return {
-      label: '素材',
+      label: '内容',
       items: libs.map((item) => ({
         ...item,
         active: item.to === '/creatives/all' ? path === '/creatives/all' || path === '/creatives' : path.startsWith(item.to)
@@ -206,23 +201,29 @@ const sideNav = computed(() => {
   }
   if (path.startsWith('/schedules')) {
     return {
-      label: '定时',
-      items: [{ title: '拉取计划', mark: '定', to: '/schedules', active: true, icon: Setting }]
+      label: '自动化',
+      items: [
+        { title: '执行任务', mark: '任', to: '/management/jobs', active: false, icon: Files },
+        { title: '同步计划', mark: '同', to: '/schedules', active: true, icon: Setting }
+      ]
     }
   }
   if (path.startsWith('/management/jobs')) {
     const current = String(route.query.platform || '')
     return {
-      label: '平台',
-      items: platformItems(
-        (id) => (id === 'summary' ? '/management/jobs' : { path: '/management/jobs', query: { platform: id } }),
-        (id) => (id === 'summary' ? !current : current === id)
-      )
+      label: '执行',
+      items: [
+        { title: '同步计划', mark: '同', to: '/schedules', active: false, icon: Setting },
+        ...platformItems(
+          (id) => (id === 'summary' ? '/management/jobs' : { path: '/management/jobs', query: { platform: id } }),
+          (id) => (id === 'summary' ? !current : current === id)
+        )
+      ]
     }
   }
   if (path.startsWith('/management')) {
     const pages = [
-      { title: '账号', mark: '号', to: '/management/accounts', icon: Setting },
+      { title: '账号授权', mark: '号', to: '/management/accounts', icon: Setting },
       { title: '平台能力', mark: '能', to: '/management/platforms', icon: Setting },
       { title: '操作日志', mark: '志', to: '/management/logs', icon: Document },
       { title: '设置', mark: '设', to: '/management/settings', icon: Setting }
@@ -260,7 +261,7 @@ const openDocs = () => {
 }
 
 function syncCollapseWithViewport() {
-  if (window.innerWidth < 1024) isCollapse.value = true
+  isCollapse.value = window.innerWidth < 1100
 }
 
 onMounted(() => {
@@ -279,13 +280,13 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .layout {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: var(--sau-sider-width) minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
   transition: grid-template-columns 0.2s ease;
 
   &.collapsed {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: var(--sau-sider-collapsed) minmax(0, 1fr);
   }
 }
 
@@ -296,7 +297,7 @@ onUnmounted(() => {
   min-width: 0;
   color: var(--sau-sider-text);
   background:
-    radial-gradient(520px 180px at 8% -4%, rgba(20, 184, 166, 0.16), transparent 70%),
+    radial-gradient(420px 160px at 6% -2%, rgba(72, 199, 181, 0.14), transparent 68%),
     linear-gradient(180deg, var(--sau-sider-bg) 0%, var(--sau-sider-bg-deep) 100%);
   border-right: 1px solid var(--sau-sider-border);
 }
@@ -306,34 +307,39 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   height: var(--sau-header-height);
-  padding: 0 16px;
+  padding: 0 14px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--sau-sider-border);
 }
 
 .mark {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-  border-radius: var(--sau-radius-md);
+  border-radius: 7px;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-family: var(--sau-font-display);
+  font-size: 10px;
   font-weight: 700;
-  color: #062a27;
-  background: linear-gradient(135deg, #5eead4, #14b8a6);
-  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.32);
+  letter-spacing: 0.02em;
+  color: #04211d;
+  background: linear-gradient(150deg, #7fe3d3, #35b8a6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .brand-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.3;
+  line-height: 1.25;
+  gap: 1px;
 
   strong {
-    font-size: 13px;
+    font-family: var(--sau-font-display);
+    font-size: 12.5px;
     font-weight: 600;
+    letter-spacing: 0.01em;
     color: var(--sau-sider-text-strong);
     white-space: nowrap;
     overflow: hidden;
@@ -342,6 +348,7 @@ onUnmounted(() => {
 
   span {
     font-size: 10px;
+    letter-spacing: 0.04em;
     color: var(--sau-sider-group);
     white-space: nowrap;
   }
@@ -350,15 +357,16 @@ onUnmounted(() => {
 .rail {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 10px 12px;
+  padding: 8px 8px 14px;
 }
 
 .rail-group {
-  margin: 6px 0 8px;
+  margin: 10px 0 6px;
   padding: 0 8px;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--sau-sider-group);
 }
 
@@ -366,17 +374,18 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 9px;
-  margin-bottom: 2px;
+  gap: 9px;
+  height: 31px;
+  padding: 0 8px;
+  margin-bottom: 1px;
   border-radius: var(--sau-radius-md);
   color: var(--sau-sider-text);
-  font-size: var(--sau-fs-body);
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 450;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 
   &:hover {
     background: var(--sau-sider-hover);
@@ -386,9 +395,10 @@ onUnmounted(() => {
   &.active {
     background: var(--sau-sider-active-bg);
     color: var(--sau-sider-text-strong);
+    font-weight: 500;
 
     .rail-mark {
-      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.24);
+      opacity: 1;
     }
 
     .rail-icon {
@@ -401,48 +411,43 @@ onUnmounted(() => {
       left: 0;
       top: 50%;
       transform: translateY(-50%);
-      width: 3px;
-      height: 16px;
-      border-radius: 0 3px 3px 0;
+      width: 2px;
+      height: 15px;
+      border-radius: 0 2px 2px 0;
       background: var(--sau-sider-accent);
     }
-  }
-
-  &.is-more {
-    opacity: 0.92;
   }
 }
 
 .rail-mark {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   flex-shrink: 0;
-  border-radius: var(--sau-radius-sm);
-  color: #fff;
+  border-radius: 5px;
+  background: rgba(228, 238, 235, 0.1);
+  color: rgba(228, 238, 235, 0.86);
   font-size: 10px;
   font-weight: 600;
-  background: #334155;
+  line-height: 1;
+  opacity: 0.9;
+  transition: opacity 0.15s ease;
 }
 
-.rail-mark.summary {
-  background: var(--sau-primary);
+@supports (color: color-mix(in srgb, red 10%, transparent)) {
+  .rail-mark {
+    background: color-mix(in srgb, var(--ch, #7d8f8c) 22%, transparent);
+    color: color-mix(in srgb, var(--ch, #7d8f8c) 42%, #ffffff);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch, #7d8f8c) 26%, transparent);
+  }
 }
 
 .rail-icon {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--sau-sider-icon);
   flex-shrink: 0;
-  transition: color 0.16s ease;
-}
-
-.rail-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  line-height: 1.2;
+  transition: color 0.15s ease;
 }
 
 .rail-label {
@@ -450,58 +455,13 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
-.rail-hint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--sau-sider-group);
-}
-
-.rail-item.active .rail-hint {
-  color: var(--sau-sider-text);
-}
-
-.rail-more {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  height: 30px;
-  margin: 6px 0 4px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: var(--sau-radius-md);
-  background: transparent;
-  color: var(--sau-sider-group);
-  font-size: var(--sau-fs-sm);
-  cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
-
-  &:hover {
-    background: var(--sau-sider-hover);
-    color: var(--sau-sider-text);
-  }
-
-  .el-icon {
-    font-size: 11px;
-  }
-}
-
-.rail-count {
-  margin-left: auto;
-  padding: 0 5px;
-  border-radius: var(--sau-radius-pill);
-  background: rgba(148, 190, 185, 0.16);
-  font-size: 10px;
-}
-
 .sider-foot {
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 12px;
   border-top: 1px solid var(--sau-sider-border);
   font-size: var(--sau-fs-xs);
 }
@@ -510,28 +470,32 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgba(226, 238, 236, 0.62);
+  min-width: 0;
+  color: rgba(228, 238, 235, 0.55);
+  white-space: nowrap;
 
   .dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
+    flex-shrink: 0;
     border-radius: 50%;
-    background: #94a3b8;
+    background: #8b9694;
   }
 
   &.ok {
-    color: #7fe9d8;
+    color: #7fe0d0;
 
     .dot {
-      background: #2dd4bf;
-      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16);
+      background: var(--sau-sider-accent);
+      box-shadow: 0 0 0 3px rgba(94, 211, 194, 0.14);
     }
   }
 }
 
 .ver {
-  color: rgba(226, 238, 236, 0.34);
+  color: rgba(228, 238, 235, 0.3);
   font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 /* ---------------- 主区 ---------------- */
@@ -546,26 +510,27 @@ onUnmounted(() => {
 .topbar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   height: var(--sau-header-height);
-  padding: 0 12px 0 8px;
+  padding: 0 14px 0 10px;
   flex-shrink: 0;
   background: var(--sau-surface);
   border-bottom: 1px solid var(--sau-border);
+  z-index: var(--sau-z-header);
 }
 
 .icon-btn {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   border: 0;
   border-radius: var(--sau-radius-md);
   background: transparent;
-  color: var(--sau-text-secondary);
+  color: var(--sau-text-muted);
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 
   &:hover {
     background: var(--sau-surface-sunken);
@@ -577,19 +542,12 @@ onUnmounted(() => {
   }
 }
 
-.top-context {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--sau-fs-body);
-  font-weight: 600;
-  color: var(--sau-text);
-}
-
 .modules {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 4px;
+  align-items: stretch;
+  align-self: stretch;
+  gap: 0;
+  margin-left: 6px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -601,22 +559,34 @@ onUnmounted(() => {
 
 .module-tab {
   position: relative;
-  padding: 6px 12px;
-  border-radius: var(--sau-radius-md);
-  color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-body);
+  display: flex;
+  align-items: center;
+  padding: 0 13px;
+  color: var(--sau-text-muted);
+  font-size: 13px;
   font-weight: 500;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  transition: color 0.16s ease, background-color 0.16s ease;
+  transition: color 0.15s ease;
 
   &:hover {
     color: var(--sau-text);
-    background: var(--sau-surface-sunken);
   }
 
   &.active {
-    color: var(--sau-primary);
-    background: var(--sau-primary-soft);
+    color: var(--sau-text);
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 13px;
+      right: 13px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--sau-primary);
+    }
   }
 }
 
@@ -625,6 +595,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+  padding-left: 12px;
   flex-shrink: 0;
 }
 
@@ -632,30 +603,36 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--sau-radius-pill);
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--sau-radius-sm);
   background: var(--sau-success-soft);
   color: var(--sau-success);
-  font-size: var(--sau-fs-sm);
+  font-size: var(--sau-fs-xs);
   font-weight: 500;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 
   .dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background: currentColor;
+    box-shadow: 0 0 0 3px rgba(22, 121, 95, 0.12);
   }
 
   &.off {
     background: var(--sau-danger-soft);
     color: var(--sau-danger);
+
+    .dot {
+      box-shadow: 0 0 0 3px rgba(184, 65, 58, 0.12);
+    }
   }
 }
 
 .btn-icon {
-  margin-right: 4px;
+  margin-right: 5px;
   font-size: 14px;
 }
 
@@ -664,7 +641,10 @@ onUnmounted(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sau-content-pad-y) var(--sau-content-pad-x) 16px;
+  padding: var(--sau-content-pad-y) var(--sau-content-pad-x) 28px;
+  background:
+    radial-gradient(720px 260px at 100% 0%, rgba(14, 124, 112, 0.045), transparent 62%),
+    var(--sau-bg);
 }
 
 @media (max-width: 1024px) {

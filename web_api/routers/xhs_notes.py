@@ -43,6 +43,9 @@ async def list_notes(
 
 @router.post("/sync")
 async def sync_notes(body: XhsNoteSyncRequest):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     try:
         data = await sync_profile(account=body.account, profile=body.profile, headless=body.headless)
     except (ValueError, FileNotFoundError, RuntimeError) as exc:

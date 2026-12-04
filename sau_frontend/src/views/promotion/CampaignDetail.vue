@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <PageHeader :title="campaign.title || '推广计划'" :desc="pageDesc">
+    <PageHeader :title="campaign.title || '发布批次'" :desc="pageDesc">
       <template #badge>
         <el-tag v-if="campaign.id" size="small" :type="campaignStatus(campaign.status).type">
           {{ campaignStatus(campaign.status).label }}
@@ -202,7 +202,7 @@ const load = async () => {
 const exportDetail = () => {
   const jobs = campaign.value.jobs || []
   exportCsv(
-    `${campaign.value.title || '推广计划'}-明细-${stamp()}.csv`,
+    `${campaign.value.title || '发布批次'}-明细-${stamp()}.csv`,
     [
       { title: '账号', value: (r) => r.payload?.account },
       { title: '状态', value: (r) => jobStatus(r.status).label },

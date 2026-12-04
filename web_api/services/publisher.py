@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from sau_commands.alipay import AlipayVideoUploadRequest, upload_alipay_video
-from sau_commands.arguments import SCHEDULE_FORMAT, parse_schedule
+from sau_commands.arguments import SCHEDULE_FORMAT, parse_schedule, resolve_account_file
 from sau_commands.baijiahao import BaijiahaoVideoUploadRequest, upload_baijiahao_video
 from sau_commands.bilibili import BilibiliVideoUploadRequest, upload_bilibili_video
 from sau_commands.douyin import (
@@ -42,6 +42,7 @@ from sau_commands.xiaohongshu import (
 )
 from web_api.platforms import get_platform
 from web_api.services.media_store import resolve_media_path
+from utils.base_social_media import account_file_lock
 
 SCHEDULE_FORMAT_HELP = SCHEDULE_FORMAT
 
@@ -67,6 +68,12 @@ def _optional_media(media_id: str | None) -> Path | None:
 
 
 async def run_publish_job(payload: dict) -> dict:
+    account_file = resolve_account_file(payload["platform"], payload["account"])
+    async with account_file_lock(account_file):
+        return await _run_publish_job(payload)
+
+
+async def _run_publish_job(payload: dict) -> dict:
     platform = payload["platform"]
     action = payload["action"]
     account = payload["account"]
@@ -270,6 +277,8 @@ async def _upload_video(
             collection_name=collection,
             headless=headless,
             debug=debug,
+            declaration=declaration,
+            content_type=payload.get("content_type") or None,
         )
         return await upload_weibo_video(request)
 
@@ -284,6 +293,7 @@ async def _upload_video(
             collection_name=collection,
             headless=headless,
             debug=debug,
+            declaration=declaration,
         )
         return await upload_baijiahao_video(request)
 
@@ -298,6 +308,7 @@ async def _upload_video(
             collection_name=collection,
             headless=headless,
             debug=debug,
+            declaration=declaration,
         )
         return await upload_alipay_video(request)
 

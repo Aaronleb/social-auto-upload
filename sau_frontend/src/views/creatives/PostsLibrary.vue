@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <PageHeader title="帖子库" desc="待发表内容本地保存；点发布后再推到各平台账号">
+    <PageHeader title="内容库" desc="保存视频或图文草稿，准备完成后选择目标平台与账号发布">
       <template #actions>
         <el-button :loading="loading" @click="load">
           <el-icon class="btn-icon"><Refresh /></el-icon>
@@ -8,30 +8,40 @@
         </el-button>
         <el-button type="primary" @click="openCreate">
           <el-icon class="btn-icon"><Plus /></el-icon>
-          新建帖子
+          新建内容
         </el-button>
       </template>
     </PageHeader>
 
     <SectionCard title="待发表 / 已发布" :icon="Document" :padded="false">
       <template #extra>
-        <el-radio-group v-model="statusFilter" size="small" @change="load">
-          <el-radio-button value="">全部</el-radio-button>
-          <el-radio-button value="draft">草稿</el-radio-button>
-          <el-radio-button value="published">已发布</el-radio-button>
-          <el-radio-button value="partial">部分成功</el-radio-button>
-        </el-radio-group>
+        <span class="cell-sub">共 {{ posts.length }} 篇</span>
       </template>
+
+      <div class="toolbar">
+        <div class="status-filter">
+          <button
+            v-for="opt in statusOptions"
+            :key="opt.value"
+            type="button"
+            class="chip"
+            :class="{ active: statusFilter === opt.value }"
+            @click="setStatus(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
+      </div>
 
       <PageState :loading="loading && !posts.length" :empty="!posts.length">
         <template #empty>
           <EmptyState
-            title="还没有帖子"
+            title="还没有内容"
             desc="先写好标题、素材和目标平台账号，保存为草稿，准备好再一键发布"
             :icon="Document"
           >
             <template #action>
-              <el-button type="primary" size="small" @click="openCreate">新建帖子</el-button>
+              <el-button type="primary" size="small" @click="openCreate">新建内容</el-button>
             </template>
           </EmptyState>
         </template>
@@ -44,7 +54,7 @@
           </el-table-column>
           <el-table-column label="类型" width="90">
             <template #default="{ row }">
-              <el-tag size="small" effect="plain" type="info">
+              <el-tag size="small" type="info">
                 {{ row.action === 'upload-note' ? '图文' : '视频' }}
               </el-tag>
             </template>
@@ -56,7 +66,7 @@
                   v-for="t in row.targets || []"
                   :key="t.platform"
                   size="small"
-                  effect="plain"
+
                   class="target-tag"
                 >
                   {{ platformName(t.platform) }} · {{ (t.accounts || []).length }} 号
@@ -70,10 +80,8 @@
               <el-tag size="small" :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="更新" width="150">
-            <template #default="{ row }">
-              <span class="cell-sub">{{ row.updated_at || row.created_at }}</span>
-            </template>
+          <el-table-column label="更新" width="160" class-name="time-cell">
+            <template #default="{ row }">{{ row.updated_at || row.created_at }}</template>
           </el-table-column>
           <el-table-column label="操作" width="220" fixed="right">
             <template #default="{ row }">
@@ -96,7 +104,7 @@
 
     <el-drawer
       v-model="drawerOpen"
-      :title="editingId ? '编辑帖子' : '新建帖子'"
+      :title="editingId ? '编辑内容' : '新建内容'"
       size="560px"
       destroy-on-close
     >
@@ -213,6 +221,19 @@ const platforms = ref([])
 const accounts = ref([])
 const materials = ref([])
 const statusFilter = ref('draft')
+
+const statusOptions = [
+  { value: '', label: '全部' },
+  { value: 'draft', label: '草稿' },
+  { value: 'published', label: '已发布' },
+  { value: 'partial', label: '部分成功' }
+]
+
+const setStatus = (value) => {
+  if (statusFilter.value === value) return
+  statusFilter.value = value
+  load()
+}
 const drawerOpen = ref(false)
 const editingId = ref('')
 
@@ -396,7 +417,7 @@ const publish = async (row) => {
 }
 
 const remove = async (row) => {
-  await ElMessageBox.confirm(`删除帖子「${row.title}」？`, '确认删除', { type: 'warning' })
+  await ElMessageBox.confirm(`删除内容「${row.title}」？`, '确认删除', { type: 'warning' })
   await postsApi.remove(row.id)
   ElMessage.success('已删除')
   await load()

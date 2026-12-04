@@ -14,6 +14,7 @@ from uuid import uuid4
 from patchright.async_api import Page, Playwright, async_playwright, expect, TimeoutError as BrowserTimeoutError
 
 from uploader.base_video import BaseVideoUploader
+from utils.base_social_media import save_storage_state
 
 
 META_BUSINESS_URL = "https://business.facebook.com/latest/composer/"
@@ -123,7 +124,7 @@ async def meta_setup(
             deadline = asyncio.get_running_loop().time() + 600
             while asyncio.get_running_loop().time() < deadline:
                 if not await _is_business_logged_out(page):
-                    await context.storage_state(path=str(account_file))
+                    await save_storage_state(context, str(account_file))
                     result = {
                         "success": True,
                         "status": "logged_in",
@@ -436,7 +437,7 @@ class MetaBusinessUploader(BaseVideoUploader):
                 await self._advance_reels(page)
                 await self._fill_schedule(page)
                 await self._publish(page)
-                await context.storage_state(path=str(self.account_file))
+                await save_storage_state(context, str(self.account_file))
                 return self.result
             finally:
                 self.result_file.parent.mkdir(parents=True, exist_ok=True)

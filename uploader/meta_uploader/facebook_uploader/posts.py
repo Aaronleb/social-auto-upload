@@ -10,6 +10,7 @@ from pathlib import Path
 from patchright.async_api import Page, async_playwright, expect
 
 from uploader.meta_uploader.facebook_uploader.main import _open_facebook_page
+from utils.base_social_media import save_storage_state
 
 
 def facebook_post_id(url: str) -> str:
@@ -182,7 +183,7 @@ async def facebook_post_action(account_file: Path, *, post_url: str, owner_id: s
                     await verify_facebook_deletion(page, owner_id=owner_id, post_url=post_url)
                     result["status"] = "deleted"
             result["checked_at"] = datetime.now(timezone.utc).isoformat()
-            await context.storage_state(path=str(account_file))
+            await save_storage_state(context, str(account_file))
             return result
         finally:
             await browser.close()

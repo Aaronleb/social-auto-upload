@@ -8,6 +8,7 @@ from pathlib import Path
 
 from conf import BASE_DIR
 from sau_commands.arguments import resolve_account_file
+from utils.base_social_media import account_file_lock
 from web_api.platforms import PLATFORMS, get_platform
 
 # 校验函数按需导入：控制面（列表/统计）启动时不加载 patchright / cv2 等重依赖
@@ -66,7 +67,8 @@ async def check_account(platform: str, account: str) -> dict:
             "valid": False,
             "status": "missing",
         }
-    valid = await checker(account)
+    async with account_file_lock(account_file):
+        valid = await checker(account)
     return {
         "platform": platform,
         "account": account,

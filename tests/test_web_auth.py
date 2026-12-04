@@ -7,6 +7,7 @@ import unittest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
+import web_api.__main__ as web_main
 from web_api.auth import ENV_TOKEN, enforce_token_auth, extract_request_token, tokens_match
 
 
@@ -56,17 +57,32 @@ class WebAuthTests(unittest.TestCase):
         resp = client.get("/api/jobs", headers={"Authorization": "Bearer s3cret"})
         self.assertEqual(resp.status_code, 200)
 
-    def test_query_token_unlocks_api_for_sse(self):
+    def test_query_token_is_limited_to_login_sse(self):
         os.environ[ENV_TOKEN] = "s3cret"
         client = TestClient(_build_app())
-        resp = client.get("/api/jobs?token=s3cret")
-        self.assertEqual(resp.status_code, 200)
+        rejected = client.get("/api/jobs?token=s3cret")
+        self.assertEqual(rejected.status_code, 401)
+        allowed = client.get("/api/accounts/login/stream?token=s3cret")
+        self.assertEqual(allowed.status_code, 404)
 
     def test_wrong_token_rejected(self):
         os.environ[ENV_TOKEN] = "s3cret"
         client = TestClient(_build_app())
         resp = client.get("/api/jobs", headers={"Authorization": "Bearer nope"})
         self.assertEqual(resp.status_code, 401)
+
+
+class BindSecurityTests(unittest.TestCase):
+    def test_non_loopback_bind_requires_token(self):
+        self.assertTrue(hasattr(web_main, "validate_bind_security"))
+        validate = web_main.validate_bind_security
+
+        validate("127.0.0.1", None)
+        validate("localhost", None)
+        validate("::1", None)
+        validate("0.0.0.0", "secret")
+        with self.assertRaisesRegex(ValueError, "Token"):
+            validate("0.0.0.0", None)
 
 
 class ExtractTokenTests(unittest.TestCase):

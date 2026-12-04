@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import platform
 import shutil
 import stat
@@ -69,6 +70,7 @@ def _select_release_asset(assets: list[dict]) -> dict:
             return {
                 "asset_name": asset_name,
                 "asset_url": asset.get("browser_download_url", ""),
+                "asset_digest": asset.get("digest") or "",
             }
 
     raise RuntimeError(f"No matching biliup release asset found for platform: {platform_key}")
@@ -90,6 +92,7 @@ def fetch_latest_release() -> dict:
         "tag_name": payload.get("tag_name", ""),
         "asset_name": selected_asset["asset_name"],
         "asset_url": selected_asset["asset_url"],
+        "asset_digest": selected_asset["asset_digest"],
     }
 
 
@@ -120,26 +123,49 @@ def _pick_executable(extract_root: Path) -> Path:
     return candidates[0]
 
 
+def _assert_safe_archive_target(extract_root: Path, member_name: str) -> None:
+    target = (extract_root / member_name).resolve()
+    if not target.is_relative_to(extract_root.resolve()):
+        raise RuntimeError(f"Unsafe biliup archive member path: {member_name}")
+
+
 def download_biliup_asset(release: dict, destination: Path) -> Path:
+    expected_digest = (release.get("asset_digest") or "").strip().lower()
+    if not expected_digest.startswith("sha256:") or len(expected_digest) != 71:
+        raise RuntimeError("biliup release asset is missing a SHA-256 digest")
+    expected_hash = expected_digest.removeprefix("sha256:")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="biliup-download-") as temp_dir:
         temp_root = Path(temp_dir)
         archive_path = temp_root / release["asset_name"]
+        actual_hash = hashlib.sha256()
         with requests.get(release["asset_url"], stream=True, timeout=120) as response:
             response.raise_for_status()
             with archive_path.open("wb") as file_obj:
                 for chunk in response.iter_content(chunk_size=1024 * 1024):
                     if chunk:
+                        actual_hash.update(chunk)
                         file_obj.write(chunk)
+        if actual_hash.hexdigest() != expected_hash:
+            raise RuntimeError("biliup archive SHA-256 mismatch; refusing to extract or execute it")
 
         extract_root = temp_root / "extract"
         extract_root.mkdir(parents=True, exist_ok=True)
         if archive_path.suffix.lower() == ".zip":
             with zipfile.ZipFile(archive_path) as zip_file:
+                for member in zip_file.infolist():
+                    _assert_safe_archive_target(extract_root, member.filename)
+                    if stat.S_ISLNK(member.external_attr >> 16):
+                        raise RuntimeError(f"Unsafe biliup archive symlink: {member.filename}")
                 zip_file.extractall(extract_root)
         else:
             with tarfile.open(archive_path, "r:xz") as tar_file:
-                tar_file.extractall(extract_root)
+                members = tar_file.getmembers()
+                for member in members:
+                    _assert_safe_archive_target(extract_root, member.name)
+                    if member.issym() or member.islnk():
+                        raise RuntimeError(f"Unsafe biliup archive link: {member.name}")
+                tar_file.extractall(extract_root, members=members)
 
         extracted_binary = _pick_executable(extract_root)
         temp_binary = destination.with_suffix(f"{destination.suffix}.tmp")

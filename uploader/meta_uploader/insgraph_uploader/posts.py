@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from patchright.async_api import Page, async_playwright, expect
 
+from utils.base_social_media import save_storage_state
 from .main import _open_instagram_page, instagram_identity, instagram_response_payload
 
 
@@ -102,7 +103,7 @@ async def instagram_post_action(account_file: Path, *, post_url: str, expected_t
                 result['status'] = 'deleted'
             result_file.parent.mkdir(parents=True, exist_ok=True)
             result_file.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
-            await context.storage_state(path=str(account_file))
+            await save_storage_state(context, str(account_file))
             return result
         except Exception as error:
             folder = Path('.local/instagram-errors') / uuid4().hex

@@ -1,7 +1,9 @@
 """微信公众号 uploader 的纯逻辑与 CLI 注册验证（不依赖真实浏览器）。"""
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from sau_cli import build_parser
 from uploader.wechat_uploader.article import WechatArticle, build_article_url
@@ -82,6 +84,41 @@ class WechatCliTests(unittest.TestCase):
         self.assertTrue(args.no_broadcast)
         self.assertTrue(args.prepare_only)
         self.assertEqual(args.originality, "original")
+
+
+class WechatSubmissionTests(unittest.TestCase):
+    def test_submission_requires_platform_result_url(self):
+        import uploader.wechat_uploader.article as article_module
+
+        self.assertTrue(hasattr(article_module, "verify_wechat_submission"))
+        verify = article_module.verify_wechat_submission
+        page = MagicMock()
+        page.url = "https://mp.weixin.qq.com/cgi-bin/appmsgpublish"
+
+        def expect_url(*args, **kwargs):
+            expectation = MagicMock()
+            expectation.to_have_url = AsyncMock()
+            return expectation
+
+        with patch.object(article_module, "expect", new=expect_url):
+            asyncio.run(verify(page))
+        self.assertEqual(page.url, "https://mp.weixin.qq.com/cgi-bin/appmsgpublish")
+
+    def test_awaiting_admin_qr_is_not_reported_as_success(self):
+        import uploader.wechat_uploader.article as article_module
+
+        self.assertTrue(hasattr(article_module, "verify_wechat_submission"))
+        page = MagicMock()
+        page.url = "https://mp.weixin.qq.com/cgi-bin/frame/templates"
+
+        def expect_url(*args, **kwargs):
+            expectation = MagicMock()
+            expectation.to_have_url = AsyncMock(side_effect=TimeoutError("pending"))
+            return expectation
+
+        with patch.object(article_module, "expect", new=expect_url):
+            with self.assertRaisesRegex(RuntimeError, "结果未知"):
+                asyncio.run(article_module.verify_wechat_submission(page))
 
 
 if __name__ == "__main__":

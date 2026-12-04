@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 from patchright.async_api import Page, async_playwright, expect
 
 from conf import LOCAL_CHROME_PATH
+from utils.base_social_media import save_storage_state
 try:
     from conf import BROWSER_LAUNCH_ARGS
 except ImportError:  # 兼容尚未配置该可选项的旧 conf.py
@@ -111,7 +112,7 @@ async def login_wechat_account(account_file: str | Path, timeout: int = 600) -> 
             if binding.exists() and load_wechat_identity(account_file)["nickname"] != identity["nickname"]:
                 raise RuntimeError("当前公众号账号与已绑定账号不同，请使用新的 --account")
             account_file.parent.mkdir(parents=True, exist_ok=True)
-            await context.storage_state(path=str(account_file))
+            await save_storage_state(context, str(account_file))
             binding.write_text(json.dumps(identity, ensure_ascii=False, indent=2), encoding="utf-8")
             return {"success": True, "account_file": str(account_file),
                     "identity": identity, "token_obtained": True}

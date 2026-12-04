@@ -10,6 +10,7 @@ from uuid import uuid4
 from patchright.async_api import async_playwright, expect, TimeoutError as BrowserTimeoutError
 
 from uploader.meta_uploader.facebook_page_uploader.main import _open_business_page
+from utils.base_social_media import save_storage_state
 
 
 async def open_meta_post(page, *, list_url: str, page_name: str, expected_text: str,
@@ -145,7 +146,7 @@ async def meta_post_action(account_file: Path, *, page_id: str, page_name: str,
                         break
                 result["status"] = "deleted" if scheduled else "trashed"
             result["checked_at"] = datetime.now(timezone.utc).isoformat()
-            await context.storage_state(path=str(account_file))
+            await save_storage_state(context, str(account_file))
             return result
         except Exception:
             # 保留发生异常时的真实页面，便于定位改版或结果未知，不重试远端删除。

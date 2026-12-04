@@ -1,14 +1,12 @@
 <template>
-  <div class="stat-card">
-    <div v-if="icon" class="stat-icon" :class="`tone-${tone}`">
-      <el-icon><component :is="icon" /></el-icon>
+  <div class="stat-card" :class="`tone-${tone}`">
+    <div class="stat-head">
+      <span class="label">{{ label }}</span>
+      <el-icon v-if="icon" class="stat-icon"><component :is="icon" /></el-icon>
     </div>
-    <div class="stat-main">
-      <div class="label">{{ label }}</div>
-      <div class="value" :class="`tone-${tone}`">{{ value }}</div>
-      <div v-if="hint || $slots.hint" class="hint">
-        <slot name="hint">{{ hint }}</slot>
-      </div>
+    <div class="value">{{ value }}</div>
+    <div v-if="hint || $slots.hint" class="hint">
+      <slot name="hint">{{ hint }}</slot>
     </div>
   </div>
 </template>
@@ -24,23 +22,45 @@ defineProps({
 </script>
 
 <style scoped>
-.stat-icon.tone-success {
-  background: var(--sau-success-soft);
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 12px 14px 13px;
+}
+
+.stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stat-icon {
+  font-size: 15px;
+  color: var(--sau-primary);
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.value {
+  margin-top: 8px;
+}
+
+.tone-success .stat-icon {
   color: var(--sau-success);
 }
 
-.stat-icon.tone-warning {
-  background: var(--sau-warning-soft);
+.tone-warning .stat-icon {
   color: var(--sau-warning);
 }
 
-.stat-icon.tone-danger {
-  background: var(--sau-danger-soft);
+.tone-danger .stat-icon {
   color: var(--sau-danger);
 }
 
-.stat-icon.tone-info {
-  background: var(--sau-info-soft);
-  color: var(--sau-info);
+.tone-info .stat-icon {
+  color: var(--sau-text-muted);
 }
 </style>

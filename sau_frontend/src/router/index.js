@@ -2,20 +2,14 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import BasicLayout from '@/layout/BasicLayout.vue'
 
 /**
- * 侧栏是功能模块，模块内部再用页签拆子页面和平台。
- *  - 推广：/promotion/{channel}/{post|campaign}
- *  - 素材：/creatives/{all|video|image|file|posts}
- *  - 互动：/tools/inbox
- *  - 采集：/tools/capture/{platform}
- *  - 任务队列：/management/jobs
- *  - 定时任务：/schedules
- *  - 管理：/management/{accounts|platforms|logs|settings}
+ * 一级入口按用户目标划分，旧路径保留以兼容已有书签。
+ * 工作台与发布中心暂共用 /promotion，内容与素材暂共用 /creatives。
  */
 const routes = [
   {
     path: '/',
     component: BasicLayout,
-    redirect: '/promotion/summary/post',
+    redirect: '/promotion/summary/overview',
     children: [
       {
         path: 'promotion/:channel',
@@ -35,7 +29,7 @@ const routes = [
             path: 'campaign',
             name: 'PromotionCampaign',
             component: () => import('@/views/promotion/Campaign.vue'),
-            meta: { title: '发布任务' }
+            meta: { title: '发布批次' }
           },
           {
             path: 'campaign/create',
@@ -47,7 +41,7 @@ const routes = [
             path: 'campaign/:id',
             name: 'PromotionCampaignDetail',
             component: () => import('@/views/promotion/CampaignDetail.vue'),
-            meta: { title: '计划详情' }
+            meta: { title: '批次详情' }
           },
           {
             path: 'post',
@@ -67,7 +61,7 @@ const routes = [
         path: 'creatives/:lib?',
         name: 'Creatives',
         component: () => import('@/views/creatives/Index.vue'),
-        meta: { title: '素材' }
+        meta: { title: '内容中心' }
       },
       {
         path: 'management/accounts',
@@ -79,7 +73,7 @@ const routes = [
         path: 'management/jobs',
         name: 'ManagementJobs',
         component: () => import('@/views/management/Jobs.vue'),
-        meta: { title: '任务队列' }
+        meta: { title: '执行任务' }
       },
       {
         path: 'management/platforms',
@@ -103,13 +97,13 @@ const routes = [
         path: 'schedules',
         name: 'Schedules',
         component: () => import('@/views/tools/Schedules.vue'),
-        meta: { title: '定时任务' }
+        meta: { title: '同步计划' }
       },
       {
         path: 'tools/inbox',
         name: 'ToolsInbox',
         component: () => import('@/views/tools/Inbox.vue'),
-        meta: { title: '互动中心' }
+        meta: { title: '评论私信' }
       },
       {
         path: 'tools/capture/:platform?',
@@ -132,10 +126,10 @@ const routes = [
       { path: 'jobs', redirect: '/management/jobs' },
       { path: 'inbox', redirect: '/tools/inbox' },
       { path: 'settings', redirect: '/management/settings' },
-      { path: 'dashboard', redirect: '/promotion/summary/post' }
+      { path: 'dashboard', redirect: '/promotion/summary/overview' }
     ]
   },
-  { path: '/:pathMatch(.*)*', redirect: '/promotion/summary/post' }
+  { path: '/:pathMatch(.*)*', redirect: '/promotion/summary/overview' }
 ]
 
 const router = createRouter({

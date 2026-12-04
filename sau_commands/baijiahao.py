@@ -36,6 +36,7 @@ def register(platform_parsers):
     baijiahao_upload_video_parser.add_argument("--tags", default="", help="Comma-separated tags, such as tag1,tag2")
     baijiahao_upload_video_parser.add_argument("--thumbnail", type=existing_file_path, help="Optional cover image path")
     baijiahao_upload_video_parser.add_argument("--collection", default=None, help="Optional collection name")
+    baijiahao_upload_video_parser.add_argument("--declaration", choices=["含AI生成内容"], help="Explicit content declaration")
     add_runtime_flags(baijiahao_upload_video_parser)
 
 
@@ -50,6 +51,7 @@ class BaijiahaoVideoUploadRequest:
     collection_name: str | None = None
     debug: bool = True
     headless: bool = True
+    declaration: str | None = None
 
 
 async def login_baijiahao_account(account_name: str, headless: bool = True, qrcode_callback=None) -> dict:
@@ -82,6 +84,7 @@ async def upload_baijiahao_video(request: BaijiahaoVideoUploadRequest) -> Path:
         collection_name=request.collection_name,
         debug=request.debug,
         headless=request.headless,
+        declaration=request.declaration,
     )
     await app.main()
     return account_file
@@ -112,6 +115,7 @@ async def run(args):
             collection_name=args.collection,
             debug=args.debug,
             headless=args.headless,
+            declaration=args.declaration,
         )
         await upload_baijiahao_video(request)
         print(f"Baijiahao video upload submitted: {request.video_file}")

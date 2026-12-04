@@ -20,6 +20,7 @@ from uploader.dayu_uploader.publication import submit_dayu_publication
 from uploader.dayu_uploader.schedule import fill_dayu_schedule, validate_dayu_schedule
 from uploader.dayu_uploader.session import DAYU_VIDEO_URL, load_dayu_identity, read_dayu_identity
 from uploader.dayu_uploader.constants import DAYU_SOURCE_REPRINT, DAYU_SOURCE_TYPES, DAYU_VIDEO_CATEGORIES
+from utils.base_social_media import save_storage_state
 from utils.log import dayu_logger
 
 
@@ -218,7 +219,7 @@ class DayuVideo(BaseVideoUploader):
                     return result
 
                 await submit_dayu_publication(page, result, result_file)
-                await context.storage_state(path=str(self.account_file))
+                await save_storage_state(context, str(self.account_file))
                 action = "定时发布已安排" if self.schedule else "发表成功"
                 dayu_logger.success(f"大鱼号{action}: {result['content_id']}")
                 return result

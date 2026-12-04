@@ -24,6 +24,7 @@ from patchright.async_api import Page, Playwright, TimeoutError as PWTimeoutErro
 
 from conf import BASE_DIR, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
 from uploader.base_video import BaseVideoUploader
+from utils.base_social_media import save_storage_state
 from utils.log import weibo_logger
 from utils.login_qrcode import build_login_qrcode_path, remove_qrcode_file
 
@@ -209,7 +210,7 @@ async def weibo_cookie_gen(account_file, qrcode_callback=None, poll_interval: in
 
             if result["success"]:
                 await asyncio.sleep(2)
-                await context.storage_state(path=account_file)
+                await save_storage_state(context, account_file)
                 weibo_logger.success(_msg("🥳", f"cookie 已保存: {account_file}"))
         except Exception as exc:
             result = _build_login_result(False, "failed", str(exc), account_file, current_url=page.url if "page" in locals() else "")
@@ -273,7 +274,7 @@ class WeiBoVideo(BaseVideoUploader):
     """微博视频上传。
 
     流程：打开首页 → 点「视频」入口弹出发布窗口 → 上传视频文件 →
-         等待上传完成 → 填标题 → 上传封面 → 勾选二创 + AI声明 →
+         等待上传完成 → 填标题 → 上传封面 → 应用显式类型与声明 →
          填描述 → 点击发布。
     """
 
@@ -289,6 +290,8 @@ class WeiBoVideo(BaseVideoUploader):
         collection_name: str | None = None,
         debug: bool = True,
         headless: bool = LOCAL_CHROME_HEADLESS,
+        declaration: str | None = None,
+        content_type: str | None = None,
     ):
         self.title = title
         self.file_path = file_path
@@ -300,6 +303,8 @@ class WeiBoVideo(BaseVideoUploader):
         self.collection_name = collection_name
         self.debug = debug
         self.headless = headless
+        self.declaration = declaration.strip() if declaration and declaration.strip() else None
+        self.content_type = content_type.strip() if content_type and content_type.strip() else None
         self.local_executable_path = LOCAL_CHROME_PATH
         self.max_title_length = 30
 
@@ -345,10 +350,8 @@ class WeiBoVideo(BaseVideoUploader):
             # 3) 等待视频真正上传完成（"上传完成"块可见）
             await self._wait_upload_complete(publish_page)
 
-            # 4) 类型 = 二创（必选）
+            # 4) 类型与内容声明只在用户显式提供时设置
             await self._select_type(publish_page)
-
-            # 5) 内容声明 = 含AI生成内容（必选）
             await self._select_declaration(publish_page)
 
             # 6) 填写标题（必填）
@@ -368,7 +371,7 @@ class WeiBoVideo(BaseVideoUploader):
             await self._submit_publish(publish_page)
 
             # 保存 cookie
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
             weibo_logger.success(_msg("🥳", "cookie 更新完毕"))
         finally:
             await context.close()
@@ -540,18 +543,17 @@ class WeiBoVideo(BaseVideoUploader):
         weibo_logger.success(_msg("🖼️", "封面已上传并完成"))
 
     async def _select_type(self, page: Page) -> None:
-        """类型（必选）：选择「二创」。
-
-        真实 DOM：`<div class="_type_1vpmt_29">` 下两个
-        `<label class="woo-radio-main"><input type=radio><span class="woo-radio-shadow"><span class="woo-radio-text">二创</span></label>`，
-        选中后对应 `woo-radio-shadow` 追加 `woo-radio-checked`。
-        """
-        label = page.locator('label.woo-radio-main:has(span.woo-radio-text:text-is("二创"))').first
+        """设置用户显式选择的类型，并校验对应 radio 的选中态。"""
+        if not self.content_type:
+            return
+        if self.content_type not in {"原创", "二创"}:
+            raise ValueError("微博内容类型只支持「原创」或「二创」")
+        label = page.locator(f'label.woo-radio-main:has(span.woo-radio-text:text-is("{self.content_type}"))').first
         await label.wait_for(state="visible", timeout=20000)
         await label.click()
         await page.wait_for_timeout(500)
 
-        checked_sel = 'label.woo-radio-main:has(span.woo-radio-text:text-is("二创")) span.woo-radio-checked'
+        checked_sel = f'label.woo-radio-main:has(span.woo-radio-text:text-is("{self.content_type}")) span.woo-radio-checked'
         if not await page.locator(checked_sel).count():
             # 兜底：直接勾选 radio input
             try:
@@ -560,18 +562,15 @@ class WeiBoVideo(BaseVideoUploader):
             except Exception:
                 pass
         if not await page.locator(checked_sel).count():
-            raise RuntimeError("类型「二创」未选中")
-        weibo_logger.info(_msg("🏷️", "类型已选：二创"))
+            raise RuntimeError(f"类型「{self.content_type}」未选中")
+        weibo_logger.info(_msg("🏷️", f"类型已选：{self.content_type}"))
 
     async def _select_declaration(self, page: Page) -> None:
-        """内容声明（必选）：选择「含AI生成内容」。
-
-        真实 DOM：
-          - 触发下拉：`<div class="_gap1_nsgmr_26">` 内 `.woo-pop-ctrl`（带 caretDown 的 wbpro-select）
-          - 弹层：`<div class="_panel_nsgmr_114">`，选项 `<button class="_option..."><span class="_optionLabel...">含AI生成内容</span></button>`
-          - 选中后该 button 内 `._check_nsgmr_237` 追加 `_checkActive_nsgmr_251`（带 _checkMark）
-          - 底部 `._footer_nsgmr_270 button`（"确定"）关闭弹层
-        """
+        """设置并核验用户显式选择的「含AI生成内容」声明。"""
+        if not self.declaration:
+            return
+        if self.declaration != "含AI生成内容":
+            raise ValueError("微博当前仅支持显式选择「含AI生成内容」声明")
         # 打开下拉
         trigger = page.locator('div[class*="_gap1_nsgmr"] .woo-pop-ctrl').first
         if not await trigger.count():
@@ -597,7 +596,7 @@ class WeiBoVideo(BaseVideoUploader):
 
         # 校验选中态
         if not await ai_opt.locator('[class*="_checkActive"]').count():
-            weibo_logger.warning(_msg("⚠️", "内容声明「含AI生成内容」疑似未激活，仍尝试点确定"))
+            raise RuntimeError("内容声明「含AI生成内容」未激活，停止发布")
 
         # 点确定关闭弹层
         confirm = scope.locator('div[class*="_footer_nsgmr"] button:has(span:text-is("确定"))').first

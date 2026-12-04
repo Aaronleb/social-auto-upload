@@ -34,7 +34,9 @@ def init_db() -> None:
                     payload TEXT NOT NULL,
                     result TEXT,
                     error TEXT,
-                    campaign_id TEXT
+                    campaign_id TEXT,
+                    lease_owner TEXT,
+                    lease_expires_at TEXT
                 )
                 """
             )
@@ -42,6 +44,10 @@ def init_db() -> None:
             cols = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)")}
             if "campaign_id" not in cols:
                 conn.execute("ALTER TABLE jobs ADD COLUMN campaign_id TEXT")
+            if "lease_owner" not in cols:
+                conn.execute("ALTER TABLE jobs ADD COLUMN lease_owner TEXT")
+            if "lease_expires_at" not in cols:
+                conn.execute("ALTER TABLE jobs ADD COLUMN lease_expires_at TEXT")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_jobs_campaign ON jobs(campaign_id)"
             )
@@ -51,20 +57,40 @@ def init_db() -> None:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)"
             )
-            # Only mark in-flight runs as failed; queued jobs are re-enqueued by JobStore.start()
             from datetime import datetime, timezone
 
+            from web_api.services.execution import is_remote
+
             now = datetime.now(timezone.utc).isoformat()
-            conn.execute(
-                """
-                UPDATE jobs
-                SET status = 'failed',
-                    error = COALESCE(NULLIF(error, ''), 'interrupted by server restart'),
-                    updated_at = ?
-                WHERE status = 'running'
-                """,
-                (now,),
-            )
+            if is_remote():
+                # Remote leases: expired → re-queue; unexpired keep running for the worker.
+                conn.execute(
+                    """
+                    UPDATE jobs
+                    SET status = 'queued',
+                        lease_owner = NULL,
+                        lease_expires_at = NULL,
+                        error = NULL,
+                        updated_at = ?
+                    WHERE status = 'running'
+                      AND (lease_expires_at IS NULL OR lease_expires_at <= ?)
+                    """,
+                    (now, now),
+                )
+            else:
+                # Local in-process worker: mark in-flight runs as failed on restart.
+                conn.execute(
+                    """
+                    UPDATE jobs
+                    SET status = 'failed',
+                        error = COALESCE(NULLIF(error, ''), 'interrupted by server restart'),
+                        lease_owner = NULL,
+                        lease_expires_at = NULL,
+                        updated_at = ?
+                    WHERE status = 'running'
+                    """,
+                    (now,),
+                )
             conn.commit()
         finally:
             conn.close()
@@ -81,6 +107,8 @@ def _row_to_job(row: sqlite3.Row) -> dict[str, Any]:
         "result": json.loads(row["result"]) if row["result"] else None,
         "error": row["error"],
         "campaign_id": row["campaign_id"] if "campaign_id" in keys else None,
+        "lease_owner": row["lease_owner"] if "lease_owner" in keys else None,
+        "lease_expires_at": row["lease_expires_at"] if "lease_expires_at" in keys else None,
     }
 
 
@@ -91,8 +119,9 @@ def insert_job(job: dict[str, Any]) -> None:
             conn.execute(
                 """
                 INSERT INTO jobs
-                    (id, status, created_at, updated_at, payload, result, error, campaign_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (id, status, created_at, updated_at, payload, result, error,
+                     campaign_id, lease_owner, lease_expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job["id"],
@@ -103,6 +132,8 @@ def insert_job(job: dict[str, Any]) -> None:
                     json.dumps(job["result"], ensure_ascii=False) if job.get("result") is not None else None,
                     job.get("error"),
                     job.get("campaign_id"),
+                    job.get("lease_owner"),
+                    job.get("lease_expires_at"),
                 ),
             )
             conn.commit()
@@ -127,7 +158,15 @@ def _update_job(
 ) -> bool:
     if not fields:
         return False
-    allowed = {"status", "updated_at", "payload", "result", "error"}
+    allowed = {
+        "status",
+        "updated_at",
+        "payload",
+        "result",
+        "error",
+        "lease_owner",
+        "lease_expires_at",
+    }
     cols: list[str] = []
     values: list[Any] = []
     for key, value in fields.items():
@@ -158,6 +197,156 @@ def _update_job(
                 cur = conn.execute(f"UPDATE jobs SET {', '.join(cols)} WHERE id = ?", values)
             conn.commit()
             return cur.rowcount > 0
+        finally:
+            conn.close()
+
+
+def reclaim_expired_leases(now_iso: str | None = None) -> int:
+    """Return expired remote leases to the queue. Returns number of rows touched."""
+    from datetime import datetime, timezone
+
+    now = now_iso or datetime.now(timezone.utc).isoformat()
+    with _LOCK:
+        conn = _connect()
+        try:
+            cur = conn.execute(
+                """
+                UPDATE jobs
+                SET status = 'queued',
+                    lease_owner = NULL,
+                    lease_expires_at = NULL,
+                    error = NULL,
+                    updated_at = ?
+                WHERE status = 'running'
+                  AND lease_expires_at IS NOT NULL
+                  AND lease_expires_at <= ?
+                """,
+                (now, now),
+            )
+            conn.commit()
+            return int(cur.rowcount or 0)
+        finally:
+            conn.close()
+
+
+def claim_next_queued(worker_id: str, lease_seconds: int) -> dict[str, Any] | None:
+    """Atomically claim the oldest queued job for a remote worker."""
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    expires = (now + timedelta(seconds=lease_seconds)).isoformat()
+    now_iso = now.isoformat()
+    with _LOCK:
+        conn = _connect()
+        try:
+            row = conn.execute(
+                """
+                SELECT id FROM jobs
+                WHERE status = 'queued'
+                ORDER BY created_at ASC
+                LIMIT 1
+                """
+            ).fetchone()
+            if not row:
+                return None
+            job_id = row["id"]
+            cur = conn.execute(
+                """
+                UPDATE jobs
+                SET status = 'running',
+                    lease_owner = ?,
+                    lease_expires_at = ?,
+                    error = NULL,
+                    updated_at = ?
+                WHERE id = ? AND status = 'queued'
+                """,
+                (worker_id, expires, now_iso, job_id),
+            )
+            conn.commit()
+            if cur.rowcount != 1:
+                return None
+            claimed = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+            return _row_to_job(claimed) if claimed else None
+        finally:
+            conn.close()
+
+
+def refresh_lease(job_id: str, worker_id: str, lease_seconds: int) -> bool:
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    expires = (now + timedelta(seconds=lease_seconds)).isoformat()
+    with _LOCK:
+        conn = _connect()
+        try:
+            cur = conn.execute(
+                """
+                UPDATE jobs
+                SET lease_expires_at = ?,
+                    updated_at = ?
+                WHERE id = ?
+                  AND status = 'running'
+                  AND lease_owner = ?
+                """,
+                (expires, now.isoformat(), job_id, worker_id),
+            )
+            conn.commit()
+            return cur.rowcount == 1
+        finally:
+            conn.close()
+
+
+def finish_leased_job(
+    job_id: str,
+    worker_id: str,
+    *,
+    status: str,
+    result: Any = None,
+    error: str | None = None,
+) -> bool:
+    from datetime import datetime, timezone
+
+    if status not in {"success", "failed", "cancelled"}:
+        raise ValueError("status must be success, failed, or cancelled")
+    with _LOCK:
+        conn = _connect()
+        try:
+            cur = conn.execute(
+                """
+                UPDATE jobs
+                SET status = ?,
+                    result = ?,
+                    error = ?,
+                    lease_owner = NULL,
+                    lease_expires_at = NULL,
+                    updated_at = ?
+                WHERE id = ?
+                  AND status = 'running'
+                  AND lease_owner = ?
+                """,
+                (
+                    status,
+                    json.dumps(result, ensure_ascii=False) if result is not None else None,
+                    error,
+                    datetime.now(timezone.utc).isoformat(),
+                    job_id,
+                    worker_id,
+                ),
+            )
+            conn.commit()
+            return cur.rowcount == 1
+        finally:
+            conn.close()
+
+
+def count_queued() -> int:
+    with _LOCK:
+        conn = _connect()
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM jobs WHERE status = 'queued'"
+            ).fetchone()
+            return int(row["n"] if row else 0)
         finally:
             conn.close()
 

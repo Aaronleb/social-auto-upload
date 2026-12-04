@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from patchright.async_api import Page, async_playwright, expect
 
 from conf import LOCAL_CHROME_PATH
+from utils.base_social_media import save_storage_state
 from uploader.zhihu_uploader.constants import ZHIHU_CREATOR_URL
 
 
@@ -61,7 +62,7 @@ async def login_zhihu_account(account_file: str | Path, timeout: int = 600) -> d
             if identity_file.exists() and load_zhihu_identity(account_file) != identity:
                 raise RuntimeError("当前知乎页头与已绑定会话不同，请使用新的 --account")
             account_file.parent.mkdir(parents=True, exist_ok=True)
-            await context.storage_state(path=str(account_file))
+            await save_storage_state(context, str(account_file))
             identity_file.write_text(json.dumps(identity, ensure_ascii=False, indent=2), encoding="utf-8")
             return {"success": True, "account_file": str(account_file), "identity": identity}
         finally:

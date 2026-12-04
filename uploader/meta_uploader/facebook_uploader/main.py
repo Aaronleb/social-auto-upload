@@ -13,6 +13,7 @@ from pathlib import Path
 
 from patchright.async_api import Page, Playwright, async_playwright, expect
 
+from utils.base_social_media import save_storage_state
 from utils.log import facebook_logger
 
 
@@ -128,7 +129,7 @@ async def facebook_setup(
             deadline = asyncio.get_running_loop().time() + timeout_seconds
             while asyncio.get_running_loop().time() < deadline:
                 if not await _is_logged_out(page):
-                    await context.storage_state(path=str(account_file))
+                    await save_storage_state(context, str(account_file))
                     result = {
                         "success": True,
                         "status": "logged_in",
@@ -267,7 +268,7 @@ class FacebookPost:
 
             await self._wait_until_publishable(page)
             await self._publish_and_verify(page)
-            await context.storage_state(path=str(self.account_file))
+            await save_storage_state(context, str(self.account_file))
         finally:
             await browser.close()
 

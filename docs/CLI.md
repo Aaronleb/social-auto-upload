@@ -180,7 +180,7 @@ sau bilibili upload-video --account <account_name> --file videos/demo.mp4 --titl
 - 大鱼号文章使用 `title + content-file + source`，正文从 UTF-8 文件读取
 - `sau bilibili ...` 会自动准备 `biliup`
 - 如果本地没有 `biliup`，第一次运行会自动下载
-- 如果上游 GitHub Release 有更新，运行时会先自动更新
+- 已存在本地运行时时优先复用，避免每次发布都访问 GitHub；需要更新时可删除 `~/.social-auto-upload/tools/biliup/` 后重新运行。下载会校验 GitHub Release 提供的 SHA-256，并拒绝含路径逃逸或链接成员的压缩包
 - `sau bilibili login --account <name>` 建议由用户自己在本地真实终端里执行；如果终端里的二维码显示不完整，可直接打开当前目录下的 `qrcode.png` 扫码
 
 ## 视频号 CLI 子命令
@@ -208,7 +208,7 @@ sau baijiahao check --account <account_name>
 sau baijiahao upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags 百家号,测试
 ```
 
-百家号当前支持登录、账号检查和视频上传；支持 `--thumbnail` 与 `--collection`，暂不支持 `--schedule`。上传前需要先完成百度账号登录并保存账号文件。
+百家号当前支持登录、账号检查和视频上传；支持 `--thumbnail` 与 `--collection`，暂不支持 `--schedule`。上传前需要先完成百度账号登录并保存账号文件。默认不设置创作声明；仅当内容确实符合时显式传 `--declaration "含AI生成内容"`，设置失败会停止发布。
 
 ## 支付宝生活号 CLI 子命令
 
@@ -218,7 +218,7 @@ sau alipay check --account <account_name>
 sau alipay upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags 生活号,测试
 ```
 
-支付宝生活号当前支持登录、账号检查和视频上传；支持 `--thumbnail` 与 `--collection`，暂不支持图文上传和 `--schedule`。首次使用前需要在支付宝内容创作后台完成登录，并确认账号已开通生活号内容创作权限。
+支付宝生活号当前支持登录、账号检查和视频上传；支持 `--thumbnail` 与 `--collection`，暂不支持图文上传和 `--schedule`。首次使用前需要在支付宝内容创作后台完成登录，并确认账号已开通生活号内容创作权限。默认保留页面的声明设置；仅当内容确实符合时显式传 `--declaration "内容由AI生成"`，设置失败会停止发布。
 
 ## YouTube CLI 子命令
 
@@ -226,10 +226,9 @@ sau alipay upload-video --account <account_name> --file videos/demo.mp4 --title 
 sau youtube login --account <account_name>
 sau youtube check --account <account_name>
 sau youtube upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags tag1,tag2 --playlist "我的系列" --visibility public
-sau youtube upload-video --account <account_name> --file videos/demo.mp4 --title "定时视频" --schedule "2026-10-21 10:30"
 ```
 
-YouTube 登录需要在浏览器中完成 Google 账号登录，不使用二维码。`--visibility` 可选 `public`、`unlisted` 或 `private`，`--playlist` 可选；传 `--schedule` 时使用 YouTube Studio 的 Schedule 状态并核对日期/时间控件，不传则立即按 `--visibility` 发布。
+YouTube 登录需要在浏览器中完成 Google 账号登录，不使用二维码。`--visibility` 可选 `public`、`unlisted` 或 `private`，`--playlist` 可选；不传 `--schedule` 时立即按 `--visibility` 发布。定时发布仍在开发中，传入 `--schedule` 会在打开浏览器前明确报错，不会伪装成已定时。
 
 ## Facebook CLI 子命令
 
@@ -306,7 +305,7 @@ sau weibo check --account <account_name>
 sau weibo upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags 微博,测试 --thumbnail covers/demo.png
 ```
 
-微博当前支持登录、账号检查和视频上传；标题最多 30 个字，封面图建议小于 5 MB，暂不支持图文上传和 `--schedule`。
+微博当前支持登录、账号检查和视频上传；标题最多 30 个字，封面图建议小于 5 MB，暂不支持图文上传和 `--schedule`。默认不修改内容类型和声明；需要时显式传 `--content-type "原创"` 或 `"二创"`，以及 `--declaration "含AI生成内容"`。声明未成功激活时会停止发布。
 
 ## 虎扑 CLI 子命令
 

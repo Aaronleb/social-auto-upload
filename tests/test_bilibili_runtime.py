@@ -1,9 +1,14 @@
+import hashlib
+import io
+import tarfile
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from uploader.bilibili_uploader.runtime import (
     build_biliup_runtime_path,
+    download_biliup_asset,
     ensure_biliup_binary,
     run_biliup_command,
 )
@@ -60,3 +65,56 @@ class BiliupRuntimeTests(unittest.TestCase):
         run_biliup_command(["login"], interactive=True)
         _, kwargs = mock_run.call_args
         self.assertNotIn("capture_output", kwargs)
+
+
+class _ArchiveResponse:
+    def __init__(self, content: bytes):
+        self.content = content
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return None
+
+    def raise_for_status(self):
+        return None
+
+    def iter_content(self, chunk_size: int):
+        yield self.content
+
+
+class BiliupArchiveSecurityTests(unittest.TestCase):
+    def test_download_rejects_missing_sha256(self):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w:xz") as tar:
+            payload = b"binary"
+            member = tarfile.TarInfo("biliup")
+            member.size = len(payload)
+            tar.addfile(member, io.BytesIO(payload))
+        content = archive.getvalue()
+        release = {"asset_name": "biliup.tar.xz", "asset_url": "https://example.invalid/archive"}
+
+        with tempfile.TemporaryDirectory() as folder:
+            with patch("uploader.bilibili_uploader.runtime.requests.get", return_value=_ArchiveResponse(content)):
+                with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                    download_biliup_asset(release, Path(folder) / "biliup")
+
+    def test_download_rejects_tar_path_traversal(self):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w:xz") as tar:
+            for name, payload in (("biliup", b"binary"), ("../escape.txt", b"secret")):
+                member = tarfile.TarInfo(name)
+                member.size = len(payload)
+                tar.addfile(member, io.BytesIO(payload))
+        content = archive.getvalue()
+        release = {
+            "asset_name": "biliup.tar.xz",
+            "asset_url": "https://example.invalid/archive",
+            "asset_digest": "sha256:" + hashlib.sha256(content).hexdigest(),
+        }
+
+        with tempfile.TemporaryDirectory() as folder:
+            with patch("uploader.bilibili_uploader.runtime.requests.get", return_value=_ArchiveResponse(content)):
+                with self.assertRaisesRegex(RuntimeError, "Unsafe|不安全"):
+                    download_biliup_asset(release, Path(folder) / "biliup")

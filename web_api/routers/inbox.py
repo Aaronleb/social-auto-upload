@@ -81,6 +81,9 @@ async def get_sync_run(run_id: str):
 
 @router.post("/sync/comments")
 async def trigger_comment_sync(body: InboxSyncRequest):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     try:
         get_platform(body.platform)
         account = validate_account_name(body.account)
@@ -102,6 +105,9 @@ async def trigger_comment_sync(body: InboxSyncRequest):
 
 @router.post("/sync/dms")
 async def trigger_dm_sync(body: InboxSyncRequest):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     try:
         get_platform(body.platform)
         account = validate_account_name(body.account)

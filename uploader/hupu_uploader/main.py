@@ -25,7 +25,8 @@ from pathlib import Path
 from patchright.async_api import BrowserContext, Page, Playwright, async_playwright
 
 from conf import BASE_DIR, LOCAL_CHROME_HEADLESS, LOCAL_CHROME_PATH
-from uploader.base_video import BaseVideoUploader
+from uploader.base_video import BaseVideoUploader, SubmissionUnknownError
+from utils.base_social_media import save_storage_state
 from utils.log import hupu_logger
 
 
@@ -174,7 +175,7 @@ async def hupu_cookie_gen(account_file, qrcode_callback=None, poll_interval: int
                 if "www.hupu.com" not in page.url:
                     await page.goto(HUPU_HOME_URL, timeout=30000, wait_until="domcontentloaded")
                     await page.wait_for_timeout(3000)
-                await context.storage_state(path=account_file)
+                await save_storage_state(context, account_file)
                 hupu_logger.success(_msg("🥳", f"cookie 已保存: {account_file}"))
         except Exception as exc:
             result = _build_login_result(False, "failed", str(exc), account_file, current_url=page.url if "page" in locals() else "")
@@ -375,7 +376,7 @@ class HuPuVideo(BaseVideoUploader):
             await self._submit_publish(page)
 
             # 保存 cookie
-            await context.storage_state(path=self.account_file)
+            await save_storage_state(context, self.account_file)
             hupu_logger.success(_msg("🥳", "cookie 更新完毕"))
         finally:
             await context.close()
@@ -515,8 +516,9 @@ class HuPuVideo(BaseVideoUploader):
 
             await page.wait_for_timeout(2000)
 
-        # 超时 - 可能已成功但检测不到
-        hupu_logger.warning(_msg("⚠️", f"发布后 60s 未检测到帖子页面跳转，当前 URL: {page.url}"))
+        raise SubmissionUnknownError(
+            f"虎扑发布结果未知：60s 内未检测到帖子页面跳转，当前 URL: {page.url}"
+        )
 
     async def main(self):
         async with async_playwright() as playwright:

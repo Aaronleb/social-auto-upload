@@ -25,7 +25,7 @@
       <StatCard label="素材总数" :value="materials.length" :icon="Picture" tone="info">
         <template #hint>视频 {{ videoCount }} · 图片 {{ imageCount }}</template>
       </StatCard>
-      <StatCard label="发布任务" :value="jobs.length" :icon="Tickets" tone="warning">
+      <StatCard label="执行任务" :value="jobs.length" :icon="Tickets" tone="warning">
         <template #hint>
           成功 {{ successCount }} · 失败 {{ failedCount }} · 进行中 {{ activeCount }}
         </template>
@@ -52,43 +52,42 @@
         </template>
 
         <ul v-if="platformHealth.length" class="health-list">
+          <li class="health-head">
+            <span>平台</span>
+            <span>账号</span>
+            <span>状态</span>
+            <span />
+          </li>
           <li v-for="p in platformHealth" :key="p.id" class="health-row">
             <div class="health-name">
               <span class="platform-dot" :class="{ on: p.valid > 0 }" />
               <strong>{{ p.name }}</strong>
-              <span class="cell-sub">{{ p.total }} 个账号</span>
             </div>
-            <div class="health-meta">
-              <div v-if="p.total" class="ratio" :title="`有效占比 ${p.ratio}%`">
-                <span class="ratio-fill" :style="{ width: `${p.ratio}%` }" />
-              </div>
-              <div class="tags">
-                <el-tag v-if="p.valid" size="small" type="success">有效 {{ p.valid }}</el-tag>
-                <el-tag v-if="p.bad" size="small" type="danger">异常 {{ p.bad }}</el-tag>
-                <el-tag v-if="p.total && !p.valid && !p.bad" size="small" type="info">
-                  待校验 {{ p.total }}
-                </el-tag>
-                <el-tag v-if="!p.total" size="small" type="info">未配置</el-tag>
-                <el-button
-                  v-if="!p.total"
-                  link
-                  type="primary"
-                  class="row-link"
-                  @click="$router.push(accountPath)"
-                >
-                  去登录
-                </el-button>
-                <el-button
-                  v-else
-                  link
-                  type="primary"
-                  class="row-link"
-                  @click="$router.push(`/promotion/${p.id}/campaign/create`)"
-                >
-                  去发布
-                </el-button>
-              </div>
-            </div>
+            <span class="health-count">{{ p.total }} 个</span>
+            <span class="health-tag">
+              <el-tag v-if="p.valid" size="small" type="success">有效 {{ p.valid }}</el-tag>
+              <el-tag v-else-if="p.bad" size="small" type="danger">异常 {{ p.bad }}</el-tag>
+              <el-tag v-else-if="p.total" size="small" type="warning">待校验</el-tag>
+              <el-tag v-else size="small" type="info">未配置</el-tag>
+            </span>
+            <el-button
+              v-if="!p.total"
+              link
+              type="primary"
+              class="row-link"
+              @click="$router.push(accountPath)"
+            >
+              去登录
+            </el-button>
+            <el-button
+              v-else
+              link
+              type="primary"
+              class="row-link"
+              @click="$router.push(`/promotion/${p.id}/campaign/create`)"
+            >
+              去发布
+            </el-button>
           </li>
         </ul>
         <EmptyState v-else title="暂无平台信息" desc="接口未返回平台列表，请检查服务状态" />
@@ -192,11 +191,11 @@ const props = defineProps({
   platform: { type: String, default: '' }
 })
 
-const pageTitle = computed(() => (props.platform ? '概览' : '全渠道概览'))
+const pageTitle = computed(() => (props.platform ? `${channelName(props.platform)}工作台` : '工作台'))
 const pageDesc = computed(() =>
   props.platform
     ? `${channelName(props.platform)} 的账号健康度与发布任务`
-    : '账号健康度、素材与发布任务一览'
+    : '待处理事项、账号健康度与最近执行一览'
 )
 
 const loading = ref(false)
@@ -248,8 +247,8 @@ const shortcuts = computed(() => [
   { path: accountPath.value, title: '扫码登录', desc: '新增平台账号', icon: User },
   { path: '/creatives/all', title: '上传素材', desc: '视频 / 图片', icon: Picture },
   { path: createPath.value, title: '发布内容', desc: '多账号批量入队', icon: Upload },
-  { path: '/tools/inbox', title: '互动中心', desc: '评论 / 私信同步', icon: DataLine },
-  { path: campaignPath.value, title: '任务队列', desc: '查看执行状态', icon: List },
+  { path: '/tools/inbox', title: '评论私信', desc: '互动同步与查看', icon: DataLine },
+  { path: campaignPath.value, title: '执行任务', desc: '查看执行状态', icon: List },
   { path: '/management/settings', title: '系统设置', desc: '路径与 Token', icon: Setting }
 ])
 
@@ -336,22 +335,40 @@ onMounted(() => refresh(false))
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* 健康度列表 */
+/* 健康度列表：四列对齐 */
 .health-list {
   display: flex;
   flex-direction: column;
 }
 
+.health-head,
 .health-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 96px 58px;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 9px 0;
+  gap: 12px;
+}
+
+.health-head {
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--sau-border);
+  font-size: var(--sau-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--sau-text-muted);
+
+  span:last-child {
+    text-align: right;
+  }
+}
+
+.health-row {
+  padding: 7px 0;
   border-bottom: 1px solid var(--sau-border-subtle);
 
   &:last-child {
     border-bottom: 0;
+    padding-bottom: 2px;
   }
 }
 
@@ -365,12 +382,31 @@ onMounted(() => refresh(false))
     font-size: var(--sau-fs-body);
     font-weight: 500;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
+.health-count {
+  font-family: var(--sau-font-mono);
+  font-size: var(--sau-fs-xs);
+  color: var(--sau-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.health-tag {
+  display: flex;
+  align-items: center;
+}
+
+.row-link {
+  justify-content: flex-end;
+  font-size: var(--sau-fs-sm);
+}
+
 .platform-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--sau-border-strong);
   flex-shrink: 0;
@@ -379,39 +415,6 @@ onMounted(() => refresh(false))
     background: var(--sau-success);
     box-shadow: 0 0 0 3px var(--sau-success-soft);
   }
-}
-
-.health-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.ratio {
-  width: 64px;
-  height: 4px;
-  border-radius: var(--sau-radius-pill);
-  background: var(--sau-border-subtle);
-  overflow: hidden;
-}
-
-.ratio-fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--sau-radius-pill);
-  background: var(--sau-primary);
-  transition: width 0.3s ease;
-}
-
-.tags {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.row-link {
-  font-size: var(--sau-fs-sm);
 }
 
 /* 快捷入口 */

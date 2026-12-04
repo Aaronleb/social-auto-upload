@@ -1,0 +1,54 @@
+# 方案 B：控制面部署（服务器不跑浏览器）
+#
+#   export SAU_WEB_TOKEN=<强口令>
+#   docker compose -f docker-compose.control.yml up -d --build
+#
+# 本机执行节点：
+#   sau worker --server https://你的域名 --token "$SAU_WEB_TOKEN"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.control
+    image: sau-web-control:latest
+    container_name: sau-web-control
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5409:5409"
+    environment:
+      SAU_WEB_TOKEN: ${SAU_WEB_TOKEN:?请先设置 SAU_WEB_TOKEN}
+      SAU_EXECUTION_MODE: remote
+      SAU_WORKER_LEASE_SECONDS: ${SAU_WORKER_LEASE_SECONDS:-120}
+      TZ: Asia/Shanghai
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./media:/app/media
+      - ./db:/app/db
+      - ./logs:/app/logs
+      # cookies 可空：登录与发布用本机 worker 的 cookies/
+    stop_grace_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          memory: 128M
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5409/api/health', timeout=3).status==200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -93,6 +93,13 @@
 
 **工作量：3–5 天。风险中**（要保证幂等、租约过期回收、节点断线重试）。
 
+### 方案 B 落地状态（已可用 MVP）
+
+- `SAU_EXECUTION_MODE=remote` + `Dockerfile.control` / `docker-compose.control.yml`
+- Worker API 与 `sau worker` 已支持发布任务领取、心跳、结果回传、素材下载
+- 任务列表展示远程模式横幅与「等待执行节点」
+- 采集 / 互动 / 定时拉取 / 扫码登录在 remote 下返回 503（后续可再做成 worker 任务类型）
+
 ---
 
 ### 方案 C：纯控制台（最省，牺牲体验）

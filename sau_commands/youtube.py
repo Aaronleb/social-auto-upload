@@ -68,6 +68,8 @@ async def check_youtube_account(account_name: str) -> bool:
 
 
 async def upload_youtube_video(request: YouTubeVideoUploadRequest) -> Path:
+    if request.schedule:
+        raise ValueError("YouTube 定时发布仍在开发中，请省略 --schedule 使用立即发布")
     account_file = resolve_account_file("youtube", request.account_name)
     is_ready = await youtube_setup(str(account_file), handle=False)
     if not is_ready:
@@ -87,7 +89,6 @@ async def upload_youtube_video(request: YouTubeVideoUploadRequest) -> Path:
         debug=request.debug,
         headless=request.headless,
     )
-    app.set_publish_date(request.schedule)
     await app.main()
     return account_file
 

@@ -8,6 +8,8 @@ import logging
 import time
 from typing import AsyncIterator
 
+from sau_commands.arguments import resolve_account_file
+from utils.base_social_media import account_file_lock
 from web_api.platforms import get_platform
 
 logger = logging.getLogger(__name__)
@@ -79,7 +81,8 @@ async def login_event_stream(
 
     async def runner() -> None:
         try:
-            result = await login_fn(account, headless=headless, qrcode_callback=qrcode_callback)
+            async with account_file_lock(resolve_account_file(platform, account)):
+                result = await login_fn(account, headless=headless, qrcode_callback=qrcode_callback)
             if result.get("success"):
                 await queue.put(
                     (

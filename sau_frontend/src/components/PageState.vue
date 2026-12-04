@@ -29,6 +29,6 @@ defineProps({
 
 <style scoped>
 .state-pad {
-  margin: 12px 18px;
+  margin: 14px;
 }
 </style>

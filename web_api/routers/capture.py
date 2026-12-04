@@ -83,6 +83,9 @@ async def list_items(
 
 @router.post("/sync")
 async def sync(body: CaptureSyncRequest):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     _platform(body.platform)
     try:
         start, end = _bounds(body.posted_from, body.posted_to)

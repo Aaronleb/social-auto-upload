@@ -30,11 +30,13 @@ function isActive(tab) {
 
 <style scoped>
 .section-tabs {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 2px;
-  border-bottom: 1px solid var(--sau-border);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--sau-border);
+  border-radius: var(--sau-radius-md);
+  background: var(--sau-surface-sunken);
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -45,32 +47,27 @@ function isActive(tab) {
 
 .section-tab {
   position: relative;
-  padding: 4px 10px 6px;
+  padding: 0 11px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
-  color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-body);
+  border-radius: var(--sau-radius-sm);
+  color: var(--sau-text-muted);
+  font-size: var(--sau-fs-sm);
   font-weight: 500;
-  border-radius: var(--sau-radius-sm) var(--sau-radius-sm) 0 0;
-  transition: color 0.16s ease, background-color 0.16s ease;
+  white-space: nowrap;
+  transition: color 0.15s ease, background-color 0.15s ease;
 
   &:hover {
     color: var(--sau-text);
-    background: var(--sau-surface-sunken);
   }
 
   &.active {
-    color: var(--sau-primary);
-
-    &::after {
-      content: '';
-      position: absolute;
-      left: 10px;
-      right: 10px;
-      bottom: -1px;
-      height: 2px;
-      border-radius: 2px 2px 0 0;
-      background: var(--sau-primary);
-    }
+    background: var(--sau-surface);
+    color: var(--sau-text);
+    font-weight: 600;
+    box-shadow: var(--sau-shadow-xs), inset 0 0 0 1px var(--sau-border);
   }
 }
 </style>

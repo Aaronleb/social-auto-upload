@@ -48,12 +48,19 @@ async def list_platforms():
 
 @router.get("")
 async def list_accounts(validate: bool = Query(False)):
+    if validate:
+        from web_api.services.execution import reject_remote_browser
+
+        reject_remote_browser()
     data = await account_service.list_accounts(validate=validate)
     return ApiResponse(data=data)
 
 
 @router.post("/check")
 async def check_account(body: AccountCheckRequest):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     _require_platform(body.platform)
     account = _require_account(body.account)
     data = await account_service.check_account(body.platform, account)
@@ -77,6 +84,9 @@ async def login_stream(
     account: str = Query(...),
     headless: bool = Query(True),
 ):
+    from web_api.services.execution import reject_remote_browser
+
+    reject_remote_browser()
     _require_platform(platform)
     account = _require_account(account)
 

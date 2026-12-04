@@ -15,7 +15,16 @@
       </template>
     </PageHeader>
 
-    <SectionCard title="任务列表" :icon="List" :padded="false">
+    <el-alert
+      v-if="executionMode === 'remote'"
+      class="worker-alert"
+      type="info"
+      :closable="false"
+      show-icon
+      :title="workerBanner"
+    />
+
+    <SectionCard title="执行任务" :icon="List" :padded="false">
       <template #extra>
         <span class="cell-sub">共 {{ filtered.length }} 条</span>
       </template>
@@ -71,7 +80,7 @@
           </el-table-column>
           <el-table-column v-if="isVisible('action')" label="动作" width="118">
             <template #default="{ row }">
-              <el-tag size="small" effect="plain" type="info">{{ actionLabel(row.payload?.action) }}</el-tag>
+              <el-tag size="small" type="info">{{ actionLabel(row.payload?.action) }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column v-if="isVisible('title')" label="标题" min-width="180" show-overflow-tooltip>
@@ -150,11 +159,11 @@
           </div>
           <div class="kv">
             <span class="kv-label">创建时间</span>
-            <span class="kv-value">{{ detail.created_at }}</span>
+            <span class="kv-value">{{ fullTime(detail.created_at) }}</span>
           </div>
           <div class="kv">
             <span class="kv-label">更新时间</span>
-            <span class="kv-value">{{ detail.updated_at || '-' }}</span>
+            <span class="kv-value">{{ detail.updated_at ? fullTime(detail.updated_at) : '-' }}</span>
           </div>
         </div>
 
@@ -210,6 +219,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { CopyDocument, Download, List, Refresh, Tickets } from '@element-plus/icons-vue'
 import { jobsApi } from '@/api/jobs'
+import { workerApi } from '@/api/worker'
 import PageState from '@/components/PageState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SectionCard from '@/components/SectionCard.vue'
@@ -239,12 +249,28 @@ const props = defineProps({
   platform: { type: String, default: '' }
 })
 
-const pageTitle = computed(() => (props.platform ? '发布任务' : '全部发布任务'))
-const pageDesc = computed(() =>
-  props.platform
-    ? `${channelName(props.platform)} 的任务队列；queued 重启后自动恢复`
+const pageTitle = computed(() => (props.platform ? '执行任务' : '全部执行任务'))
+const pageDesc = computed(() => {
+  if (executionMode.value === 'remote') {
+    return props.platform
+      ? `${channelName(props.platform)} 的执行任务；由本机 sau worker 执行`
+      : '远程执行模式：网页只排队，本机 worker 取任务发布'
+  }
+  return props.platform
+    ? `${channelName(props.platform)} 的执行任务；queued 重启后自动恢复`
     : '跨渠道任务总表，便于集中排障'
-)
+})
+
+const workerBanner = computed(() => {
+  const online = workersOnline.value
+  const waiting = jobs.value.filter((j) => j.status === 'queued').length
+  if (online > 0) {
+    return `远程执行已开启：${online} 个执行节点在线${waiting ? `，${waiting} 条等待领取` : ''}`
+  }
+  return `远程执行已开启，但没有在线的执行节点。本机运行：sau worker --server <控制面地址> --token <口令>${
+    waiting ? `（当前 ${waiting} 条排队）` : ''
+  }`
+})
 
 const exportJobs = () => {
   exportCsv(
@@ -281,6 +307,9 @@ const highlightId = ref('')
 const actingId = ref('')
 let timer = null
 
+const executionMode = ref('local')
+const workersOnline = ref(0)
+
 const STATUS = {
   queued: { label: '排队中' },
   running: { label: '执行中' },
@@ -313,26 +342,41 @@ const filtered = computed(() =>
 
 const statusChips = computed(() => {
   const count = (s) => jobs.value.filter((j) => j.status === s).length
+  const remote = executionMode.value === 'remote'
   return [
     { value: 'all', label: '全部', count: jobs.value.length },
-    { value: 'queued', label: '排队中', count: count('queued') },
-    { value: 'running', label: '执行中', count: count('running') },
+    { value: 'queued', label: remote ? '等待节点' : '排队中', count: count('queued') },
+    { value: 'running', label: remote ? '节点执行' : '执行中', count: count('running') },
     { value: 'success', label: '成功', count: count('success') },
     { value: 'failed', label: '失败', count: count('failed') },
     { value: 'cancelled', label: '已取消', count: count('cancelled') }
   ]
 })
 
-const statusLabel = (s) => STATUS[s]?.label || s || '-'
+const statusLabel = (s) => {
+  if (s === 'queued' && executionMode.value === 'remote') return '等待执行节点'
+  if (s === 'running' && executionMode.value === 'remote') return '节点执行中'
+  return STATUS[s]?.label || s || '-'
+}
 const platformName = (id) => PLATFORMS[id] || id || '-'
 const actionLabel = (a) => ACTIONS[a] || a || '-'
+
+const pad2 = (n) => String(n).padStart(2, '0')
 
 const shortTime = (t) => {
   if (!t) return '-'
   const d = new Date(t)
   if (Number.isNaN(d.getTime())) return String(t)
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}
+
+const fullTime = (t) => {
+  if (!t) return '-'
+  const d = new Date(t)
+  if (Number.isNaN(d.getTime())) return String(t)
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(
+    d.getMinutes()
+  )}:${pad2(d.getSeconds())}`
 }
 
 const rowClass = ({ row }) => (row.id === highlightId.value ? 'is-highlight' : '')
@@ -340,8 +384,15 @@ const rowClass = ({ row }) => (row.id === highlightId.value ? 'is-highlight' : '
 const load = async () => {
   loading.value = true
   try {
-    const res = await jobsApi.list(100, null, props.platform || undefined)
+    const [res, workerRes] = await Promise.all([
+      jobsApi.list(100, null, props.platform || undefined),
+      workerApi.status().catch(() => null)
+    ])
     jobs.value = res.data || []
+    if (workerRes?.data) {
+      executionMode.value = workerRes.data.execution_mode || 'local'
+      workersOnline.value = Number(workerRes.data.workers_online || 0)
+    }
     if (highlightId.value) {
       const found = jobs.value.find((j) => j.id === highlightId.value)
       if (found && drawer.value) await showDetail(found, false)
@@ -460,71 +511,15 @@ onUnmounted(() => {
   box-shadow: 0 0 0 3px var(--sau-success-soft);
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--sau-border-subtle);
-}
-
-.status-filter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--sau-border);
-  border-radius: var(--sau-radius-pill);
-  background: var(--sau-surface);
-  color: var(--sau-text-secondary);
-  font-size: var(--sau-fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.16s ease;
-
-  &:hover {
-    border-color: var(--sau-primary-border);
-    color: var(--sau-primary);
-  }
-
-  &.active {
-    background: var(--sau-primary-soft);
-    border-color: var(--sau-primary-border);
-    color: var(--sau-primary);
-  }
-}
-
-.chip-count {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: var(--sau-radius-pill);
-  background: var(--sau-surface-sunken);
-  color: var(--sau-text-muted);
-  font-size: var(--sau-fs-xs);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.chip.active .chip-count {
-  background: rgba(15, 118, 110, 0.14);
-  color: var(--sau-primary);
-}
-
 .job-cell {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.worker-alert {
+  margin-bottom: 10px;
 }
 
 .job-id {
@@ -569,12 +564,6 @@ onUnmounted(() => {
 .status-cell.is-queued,
 .status-cell.is-cancelled {
   color: var(--sau-text-muted);
-}
-
-.table-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 :deep(.is-highlight) {

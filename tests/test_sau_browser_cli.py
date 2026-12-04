@@ -1,10 +1,12 @@
 import sau_commands.douyin
 import sau_commands.tencent
 import sau_commands.xiaohongshu
+import sau_commands.youtube
 import asyncio
 import tempfile
 import unittest
 from argparse import Namespace
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -204,6 +206,35 @@ class BrowserCliParserTests(unittest.TestCase):
 
 
 class BrowserCliDispatchTests(unittest.TestCase):
+    def test_upload_youtube_immediate_video_reaches_uploader(self):
+        request = sau_commands.youtube.YouTubeVideoUploadRequest(
+            account_name="creator",
+            video_file=Path("demo.mp4"),
+            title="视频标题",
+            description="视频简介",
+            tags=[],
+        )
+        with (
+            patch("sau_commands.youtube.youtube_setup", new=AsyncMock(return_value=True)),
+            patch.object(sau_commands.youtube.YouTubeVideo, "main", new=AsyncMock()) as upload,
+        ):
+            asyncio.run(sau_commands.youtube.upload_youtube_video(request))
+        upload.assert_awaited_once()
+
+    def test_upload_youtube_rejects_unsupported_schedule_before_browser(self):
+        request = sau_commands.youtube.YouTubeVideoUploadRequest(
+            account_name="creator",
+            video_file=Path("demo.mp4"),
+            title="视频标题",
+            description="",
+            tags=[],
+            schedule=datetime.now() + timedelta(hours=3),
+        )
+        with patch("sau_commands.youtube.youtube_setup", new=AsyncMock()) as setup:
+            with self.assertRaisesRegex(ValueError, "定时发布"):
+                asyncio.run(sau_commands.youtube.upload_youtube_video(request))
+        setup.assert_not_awaited()
+
     def test_upload_tencent_video_forwards_collection_name_to_uploader(self):
         request = sau_commands.tencent.TencentVideoUploadRequest(
             account_name="creator",

@@ -50,38 +50,38 @@ npm run dev
 
 或使用 `./start-web.sh`。浏览器打开 Vite 提示的地址（默认 `http://localhost:5173`）。
 
-安全说明：默认只绑定本机。设置 `SAU_WEB_TOKEN` / `--token` 后，`/api/*`（除 `/api/health`）需要
-`Authorization: Bearer <token>`；登录 SSE 可用 `?token=`。前端在「设置」页保存 Token 到
+安全说明：默认只绑定本机；非本机监听但未设置 Token 时会拒绝启动。设置 `SAU_WEB_TOKEN` / `--token` 后，`/api/*`（除 `/api/health`）需要
+`Authorization: Bearer <token>`；仅登录 SSE 可用 `?token=`，其他 API 不接受查询参数 Token。前端在「设置」页保存 Token 到
 `localStorage`。账号名禁止空格与路径分隔符；上传单文件上限 512MB。Docker 映射端口前务必开启 Token，
 并为 `cookies/`、`db/`、`media/web_uploads/` 挂数据卷。
 
 ## 页面（模块 → 渠道 → 维度）
 
-顶栏拆成推广、素材、互动、采集、任务队列、定时任务、管理。左侧跟着当前模块切换，推广、互动、采集、任务队列在左侧选平台，素材在左侧选类型，管理在左侧选账号、平台能力、操作日志和设置。定时任务按间隔拉取已登录账号的作品数据和互动。推广内容区再分「已发布 / 发布任务」。推广首页只看已发布帖子。
+顶栏按用户目标拆成工作台、内容中心、发布中心、运营中心、执行与自动化、系统管理。默认打开工作台。平台选择仍是发布、互动、采集和执行页面的筛选维度，不再决定内容编辑器。同步计划只负责定时拉取作品数据和互动，与平台定时发布分开命名。
 
 | 模块 | 路由 | 说明 |
 | --- | --- | --- |
-| 推广 · 汇总概览 | `/#/promotion/summary/overview` | 全渠道账号健康度、任务漏斗、快捷入口 |
-| 推广 · 渠道概览 | `/#/promotion/{channel}/overview` | 单渠道指标与最近任务 |
-| 推广 · 发布任务 | `/#/promotion/{channel}/campaign` | 该渠道的**推广计划**列表（进度条 / 状态筛选 / 取消 / 重试） |
-| 推广 · 计划详情 | `/#/promotion/{channel}/campaign/{id}` | 计划下的账号执行明细、失败原因、逐条重试 |
-| 推广 · 新建发布 | `/#/promotion/{channel}/campaign/create` | 渠道已锁定；多账号批量入队、扩展字段、入队前校验 |
-| 推广 · 已发布 | `/#/promotion/{channel}/post` | 已发布帖子的标题、点赞、评论，可打开评论 |
-| 推广 · 账号 | `/#/promotion/{channel}/account` | 该渠道账号登录状态、扫码登录、校验/删除 |
-| 素材 · 媒体 | `/#/creatives/{all\|video\|image\|file}` | 拖拽上传、卡片/列表、批量删除、选用到发布 |
-| 素材 · 帖子库 | `/#/creatives/posts` | 待发表内容本地草稿；配置多平台目标后一键发布入队 |
-| 管理 · 账号授权 | `/#/management/accounts` | 全渠道账号总表、批量校验、重新授权 |
-| 任务队列 | `/#/management/jobs` | 跨渠道发布任务总表，左侧按平台筛选 |
-| 定时任务 | `/#/schedules` | 定时拉取已登录账号的点赞、评论数、转发数、评论详情和私信 |
-| 管理 · 平台能力 | `/#/management/platforms` | 9 个渠道的登录方式/内容类型/扩展字段矩阵 |
-| 管理 · 操作日志 | `/#/management/logs` | 写操作审计（发布/取消/重试/账号/素材），按动作与结果筛选 |
-| 管理 · 设置 | `/#/management/settings` | API Token、路径与运行信息、每日邮件汇总 |
-| 工具 · 互动中心 | `/#/tools/inbox` | 本账号评论 / 私信只读同步与统一查看 |
-| 工具 · 数据采集 | `/#/tools/capture/{platform}` | 按平台抓取作品列表。小红书可填主页；其余平台抓当前登录账号在创作者后台的作品 |
+| 工作台 | `/#/promotion/summary/overview` | 默认首页；全渠道账号健康度、任务与快捷入口 |
+| 工作台 · 渠道概览 | `/#/promotion/{channel}/overview` | 单渠道指标与最近任务 |
+| 发布中心 · 发布批次 | `/#/promotion/{channel}/campaign` | 该渠道的**发布批次**列表（进度 / 状态筛选 / 取消 / 重试） |
+| 发布中心 · 批次详情 | `/#/promotion/{channel}/campaign/{id}` | 批次下的账号执行明细、失败原因、逐条重试 |
+| 发布中心 · 新建发布 | `/#/promotion/{channel}/campaign/create` | 多账号批量入队、扩展字段、入队前校验 |
+| 发布中心 · 平台作品 | `/#/promotion/{channel}/post` | 已发布作品的标题、点赞、评论，可打开评论 |
+| 发布中心 · 账号 | `/#/promotion/{channel}/account` | 该渠道账号登录状态、扫码登录、校验/删除 |
+| 内容中心 · 素材 | `/#/creatives/{all\|video\|image\|file}` | 拖拽上传、卡片/列表、批量删除、选用到发布 |
+| 内容中心 · 内容库 | `/#/creatives/posts` | 待发表内容草稿；配置多平台目标后发布入队 |
+| 执行与自动化 · 执行任务 | `/#/management/jobs` | 跨渠道执行任务总表，按平台筛选 |
+| 执行与自动化 · 同步计划 | `/#/schedules` | 定时拉取作品指标、评论详情和私信 |
+| 系统管理 · 账号授权 | `/#/management/accounts` | 全渠道账号总表、批量校验、重新授权 |
+| 系统管理 · 平台能力 | `/#/management/platforms` | 9 个渠道的登录方式/内容类型/扩展字段矩阵 |
+| 系统管理 · 操作日志 | `/#/management/logs` | 写操作审计（发布/取消/重试/账号/素材），按动作与结果筛选 |
+| 系统管理 · 设置 | `/#/management/settings` | API Token、路径与运行信息、每日邮件汇总 |
+| 运营中心 · 评论私信 | `/#/tools/inbox` | 本账号评论 / 私信只读同步与统一查看 |
+| 运营中心 · 数据采集 | `/#/tools/capture/{platform}` | 按平台抓取作品列表。小红书可填主页；其余平台抓当前登录账号在创作者后台的作品 |
 | 关于 | `/#/about` | 目录结构、入口与文档 |
 
 `channel` 取值：`summary | douyin | xiaohongshu | tencent | kuaishou | bilibili | weibo | baijiahao | alipay | hupu`。
-推广、互动、采集和任务队列在左侧切换平台；素材在左侧切换全部、视频、图片、其他和帖子库；管理在左侧切换账号、平台能力、操作日志和设置。
+发布、互动、采集和执行任务保留平台筛选；内容中心分别进入内容库、全部素材、视频、图片和其他素材；系统管理包含账号授权、平台能力、操作日志和设置。
 
 旧路径（`/#/jobs`、`/#/publish`、`/#/accounts`、`/#/materials`、`/#/inbox`、`/#/settings`）保留重定向，历史书签不会失效。
 
@@ -143,3 +143,16 @@ npm run dev
 
 Docker：`Dockerfile` 构建前端并以 `python -m web_api --host 0.0.0.0` 同进程提供 `/` + `/api`。
 务必设置 `SAU_WEB_TOKEN`，并挂载 `cookies` / `db` / `media/web_uploads`。
+
+方案 B（推荐上服务器）：控制面不装 Chromium，发布在本机执行。
+
+```bash
+# 服务器
+export SAU_WEB_TOKEN=<强口令>
+docker compose -f docker-compose.control.yml up -d --build
+
+# 本机（已登录 cookie 在本地 cookies/）
+sau worker --server https://你的域名 --token "$SAU_WEB_TOKEN"
+```
+
+`SAU_EXECUTION_MODE=remote` 时，采集 / 互动同步 / 定时拉取 / 扫码登录会返回 503（服务器不开浏览器）。素材仍上传到控制面，worker 领取任务时自动下载到本机再发布。

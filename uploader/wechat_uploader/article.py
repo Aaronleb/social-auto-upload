@@ -15,6 +15,7 @@ from uuid import uuid4
 from patchright.async_api import Page, async_playwright, expect
 
 from utils.article_render import load_article
+from uploader.base_video import SubmissionUnknownError
 from uploader.wechat_uploader.constants import (
     WECHAT_ARTICLE_PATH, WECHAT_ARTICLE_TITLE_MAX, WECHAT_AUTHOR_MAX,
     WECHAT_DIGEST_MAX, WECHAT_IMAGE_SUFFIXES, WECHAT_TIMEZONE, WECHAT_ORIGINALITY,
@@ -34,6 +35,18 @@ def build_article_url(token: str) -> str:
     return (f"https://mp.weixin.qq.com{WECHAT_ARTICLE_PATH}"
             f"?t=media/appmsg_edit_v2&action=edit&isNew=1&type=77"
             f"&createType=0&token={token}&lang=zh_CN")
+
+
+async def verify_wechat_submission(page: Page) -> None:
+    try:
+        await expect(page).to_have_url(
+            re.compile(r"mp\.weixin\.qq\.com.*(home|appmsg)"),
+            timeout=10000,
+        )
+    except Exception as exc:
+        raise SubmissionUnknownError(
+            "微信公众号已提交，但未检测到后台结果页，结果未知；请先到「已发表」核实"
+        ) from exc
 
 
 class WechatArticle:
@@ -304,9 +317,13 @@ class WechatArticle:
                         await expect(page).to_have_url(
                             re.compile(r"mp\.weixin\.qq\.com.*(home|appmsg)"),
                             timeout=self.qr_timeout * 1000)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    if result["status"] == "awaiting_admin_qr":
+                        raise SubmissionUnknownError(
+                            "管理员扫码验证未完成，发表结果未知；请勿直接重发"
+                        ) from exc
 
+                await verify_wechat_submission(page)
                 await page.wait_for_timeout(3000)
                 result["status"] = "submitted"
                 result["message"] = ("已提交发表；如触发扫码验证请确认已完成，"
