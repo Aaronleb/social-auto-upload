@@ -20,6 +20,12 @@ test('six modules follow user goals instead of platform implementation names', (
   assert.equal(modules.find((item) => item.id === 'workbench').active, true)
 })
 
+test('workbench always opens the single summary overview', () => {
+  const modules = buildModules({ path: '/promotion/douyin/campaign', lastChannel: 'douyin' })
+  assert.equal(modules.find((item) => item.id === 'workbench').to, '/promotion/summary/overview')
+  assert.equal(modules.find((item) => item.id === 'workbench').active, false)
+})
+
 test('content and publishing preserve the current library and channel', () => {
   const content = buildModules({ path: '/creatives/image', lastChannel: 'douyin' })
   assert.equal(content.find((item) => item.id === 'content').to, '/creatives/image')

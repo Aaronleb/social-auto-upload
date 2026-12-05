@@ -24,7 +24,13 @@ const routes = [
             path: 'overview',
             name: 'PromotionOverview',
             component: () => import('@/views/promotion/Overview.vue'),
-            meta: { title: '概览' }
+            meta: { title: '工作台' },
+            // 工作台只保留汇总页，旧渠道 overview 书签统一落到这里
+            beforeEnter: (to) => {
+              if (String(to.params.channel || '') !== 'summary') {
+                return { path: '/promotion/summary/overview', replace: true }
+              }
+            }
           },
           {
             path: 'campaign',
@@ -81,6 +87,12 @@ const routes = [
         name: 'ManagementPlatforms',
         component: () => import('@/views/management/Platforms.vue'),
         meta: { title: '平台能力' }
+      },
+      {
+        path: 'management/roadmap',
+        name: 'ManagementRoadmap',
+        component: () => import('@/views/management/Roadmap.vue'),
+        meta: { title: '功能规划' }
       },
       {
         path: 'management/logs',

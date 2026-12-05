@@ -32,9 +32,8 @@ export const channelColor = (id) =>
 export const channelShort = (id) =>
   isSummary(id) ? SUMMARY_CHANNEL.short : CHANNEL_MAP[id]?.short || String(id || '?').slice(0, 1)
 
-/** 渠道内维度页签 */
+/** 发布中心渠道内页签（工作台为独立汇总页，不按渠道重复） */
 export const PROMOTION_TABS = [
-  { key: 'overview', title: '概览' },
   { key: 'campaign', title: '发布批次' },
   { key: 'post', title: '作品' },
   { key: 'account', title: '账号' }

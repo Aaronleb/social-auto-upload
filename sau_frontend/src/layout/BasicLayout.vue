@@ -151,6 +151,30 @@ const modules = computed(() => {
 
 const sideNav = computed(() => {
   const path = route.path
+  // 工作台：单一汇总页，侧栏给跨模块入口，不再按渠道复制概览
+  if (path.startsWith('/promotion/') && path.endsWith('/overview')) {
+    const items = [
+      { title: '总览', mark: '总', color: SUMMARY_CHANNEL.color, to: '/promotion/summary/overview' },
+      {
+        title: '新建发布',
+        mark: '发',
+        color: '#0f766e',
+        to: `/promotion/${lastChannel.value}/campaign/create`
+      },
+      { title: '内容库', mark: '文', to: '/creatives/posts' },
+      { title: '评论私信', mark: '互', to: '/tools/inbox' },
+      { title: '执行任务', mark: '任', to: '/management/jobs' },
+      { title: '账号授权', mark: '号', to: '/management/accounts' },
+      { title: '发布中心', mark: '批', to: `/promotion/${lastChannel.value}/campaign` }
+    ]
+    return {
+      label: '快捷',
+      items: items.map((item) => ({
+        ...item,
+        active: item.to === '/promotion/summary/overview' ? path.endsWith('/overview') : false
+      }))
+    }
+  }
   if (path.startsWith('/promotion')) {
     const tail = promotionTail(path)
     const current = String(route.params.channel || 'summary')
@@ -249,6 +273,7 @@ const sideNav = computed(() => {
     const pages = [
       { title: '账号授权', mark: '号', to: '/management/accounts', icon: Setting },
       { title: '平台能力', mark: '能', to: '/management/platforms', icon: Setting },
+      { title: '功能规划', mark: '规', to: '/management/roadmap', icon: Document },
       { title: '操作日志', mark: '志', to: '/management/logs', icon: Document },
       { title: '设置', mark: '设', to: '/management/settings', icon: Setting }
     ]

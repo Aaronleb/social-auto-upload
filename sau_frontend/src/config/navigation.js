@@ -20,7 +20,7 @@ export function buildModules({
     {
       id: 'workbench',
       title: '工作台',
-      to: `/promotion/${lastChannel || 'summary'}/overview`,
+      to: '/promotion/summary/overview',
       active: onWorkbench
     },
     { id: 'content', title: '内容中心', to: contentPath, active: onContent },
