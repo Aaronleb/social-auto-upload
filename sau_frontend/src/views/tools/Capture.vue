@@ -32,12 +32,34 @@
             />
           </el-select>
         </div>
+        <div v-if="supportsProfile" class="filter-field">
+          <label>红人名单</label>
+          <el-select
+            v-model="selectedKolId"
+            clearable
+            filterable
+            placeholder="从红人选择"
+            class="w-190"
+            @change="onKolPick"
+          >
+            <el-option
+              v-for="item in enabledKols"
+              :key="item.id"
+              :label="item.display_name"
+              :value="item.id"
+            >
+              <span>{{ item.display_name }}</span>
+              <span class="option-sub">{{ item.profile_url }}</span>
+            </el-option>
+          </el-select>
+        </div>
         <div v-if="supportsProfile" class="filter-field is-grow">
           <label>目标账号</label>
           <el-input
             v-model="form.profile"
             clearable
             placeholder="小红书号 / 昵称 / 用户 ID / 主页链接，留空抓当前账号"
+            @input="selectedKolId = null"
           />
         </div>
         <div class="filter-field">
@@ -129,6 +151,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { InfoFilled, Notebook, Refresh, User } from '@element-plus/icons-vue'
 import { accountApi } from '@/api/account'
 import { captureApi } from '@/api/capture'
+import { kolApi } from '@/api/kol'
 import { CHANNEL_MAP } from '@/config/channels'
 import PageHeader from '@/components/PageHeader.vue'
 import SectionCard from '@/components/SectionCard.vue'
@@ -141,6 +164,8 @@ const accounts = ref([])
 const sources = ref([])
 const items = ref([])
 const specs = ref([])
+const kols = ref([])
+const selectedKolId = ref(null)
 const activeTarget = ref('')
 const form = reactive({
   account: '',
@@ -169,6 +194,7 @@ const hint = computed(
 )
 const channelLabel = computed(() => CHANNEL_MAP[platform.value]?.name || '')
 const platformAccounts = computed(() => accounts.value.filter((item) => item.platform === platform.value))
+const enabledKols = computed(() => kols.value.filter((item) => item.enabled))
 
 const minLikedNumber = computed(() => {
   const text = String(form.minLiked ?? '').trim()
@@ -205,6 +231,21 @@ const filterPayload = () => {
   }
 }
 
+const applyQueryProfile = () => {
+  const profile = String(route.query.profile || '').trim()
+  const kolId = Number(route.query.kol || 0)
+  if (profile) form.profile = profile
+  if (kolId && enabledKols.value.some((item) => item.id === kolId)) {
+    selectedKolId.value = kolId
+  }
+}
+
+const onKolPick = (id) => {
+  if (!id) return
+  const hit = enabledKols.value.find((item) => item.id === id)
+  if (hit) form.profile = hit.profile_url
+}
+
 const refresh = async () => {
   loading.value = true
   try {
@@ -216,10 +257,18 @@ const refresh = async () => {
     accounts.value = accountRes.data || []
     sources.value = sourceRes.data || []
     if (platformRes.data?.length) specs.value = platformRes.data
+    if (supportsProfile.value) {
+      const kolRes = await kolApi.list({ platform: platform.value, enabled: true }).catch(() => ({ data: [] }))
+      kols.value = kolRes.data || []
+    } else {
+      kols.value = []
+      selectedKolId.value = null
+    }
     const current = platformAccounts.value
     if (!current.some((item) => item.account === form.account)) {
       form.account = current.length === 1 ? current[0].account : ''
     }
+    applyQueryProfile()
     await loadItems()
   } finally {
     loading.value = false
@@ -304,8 +353,10 @@ watch(
       return
     }
     form.profile = ''
+    selectedKolId.value = null
     activeTarget.value = ''
     items.value = []
+    kols.value = []
     await refresh()
   },
   { immediate: true }
@@ -348,5 +399,12 @@ watch(
 
 .item-link:hover {
   text-decoration: underline;
+}
+
+.option-sub {
+  float: right;
+  margin-left: 12px;
+  color: var(--sau-text-muted);
+  font-size: var(--sau-fs-sm);
 }
 </style>

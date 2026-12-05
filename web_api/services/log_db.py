@@ -19,6 +19,7 @@ ACTION_RULES: list[tuple[str, str]] = [
     ("/api/campaigns", "推广计划"),
     ("/api/posts", "帖子库"),
     ("/api/capture", "数据采集"),
+    ("/api/kol", "红人账号"),
     ("/api/schedules", "定时任务"),
     ("/api/xhs/notes", "小红书笔记"),
     ("/api/jobs/publish", "发布任务"),

@@ -26,7 +26,7 @@ CAPTURE_SPECS: dict[str, CaptureSpec] = {
         "https://creator.douyin.com/creator-micro/content/manage",
         ("aweme/v1/creator", "work_list", "janus/douyin/creator"),
         False,
-        "抓取当前登录账号在创作者后台的作品",
+        "默认用创作者后台 Cookie 抓取本账号作品；设置 SAU_DOUYIN_OPEN_CLI=1 后可优先走本机 douyin-open-cli",
     ),
     "xiaohongshu": CaptureSpec(
         "xiaohongshu",

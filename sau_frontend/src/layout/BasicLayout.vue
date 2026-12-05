@@ -143,7 +143,9 @@ const platformItems = (toFor, activeFor) => [
 const modules = computed(() => {
   const path = route.path
   const channel = path.startsWith('/promotion') ? route.params.channel || lastChannel.value : lastChannel.value
-  const capturePlatform = path.startsWith('/tools/capture') ? route.params.platform || 'xiaohongshu' : 'xiaohongshu'
+  const capturePlatform = path.startsWith('/tools/capture') || path.startsWith('/tools/kol')
+    ? route.params.platform || 'xiaohongshu'
+    : 'xiaohongshu'
   return buildModules({ path, lastChannel: channel, capturePlatform })
 })
 
@@ -186,17 +188,39 @@ const sideNav = computed(() => {
       )
     }
   }
-  if (path.startsWith('/tools/capture')) {
+  if (path.startsWith('/tools/capture') || path.startsWith('/tools/kol')) {
     const current = String(route.params.platform || 'xiaohongshu')
+    const onKol = path.startsWith('/tools/kol')
+    const base = onKol ? '/tools/kol' : '/tools/capture'
+    const kolPlatforms = ['xiaohongshu']
+    const platformList = onKol ? CHANNELS.filter((item) => kolPlatforms.includes(item.id)) : CHANNELS
     return {
-      label: '平台',
-      items: CHANNELS.map((item) => ({
-        title: item.name,
-        mark: item.short,
-        color: item.color,
-        to: `/tools/capture/${item.id}`,
-        active: current === item.id
-      }))
+      label: onKol ? '红人' : '采集',
+      items: [
+        {
+          title: '数据采集',
+          mark: '采',
+          color: '#0f766e',
+          to: `/tools/capture/${current}`,
+          active: path.startsWith('/tools/capture')
+        },
+        {
+          title: '红人名单',
+          mark: '红',
+          color: '#fe2c55',
+          to: `/tools/kol/${kolPlatforms.includes(current) ? current : 'xiaohongshu'}`,
+          active: onKol
+        },
+        ...platformList.map((item) => ({
+          title: item.name,
+          mark: item.short,
+          color: item.color,
+          to: `${base}/${item.id}`,
+          active: onKol
+            ? path.startsWith('/tools/kol') && current === item.id
+            : path.startsWith('/tools/capture') && current === item.id
+        }))
+      ]
     }
   }
   if (path.startsWith('/schedules')) {

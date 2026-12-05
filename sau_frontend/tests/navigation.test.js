@@ -31,10 +31,14 @@ test('content and publishing preserve the current library and channel', () => {
   assert.equal(publishing.find((item) => item.id === 'workbench').active, false)
 })
 
-test('operations covers both inbox and capture without losing capture platform', () => {
+test('operations covers inbox, capture and kol without losing capture platform', () => {
   const capture = buildModules({ path: '/tools/capture/xiaohongshu', capturePlatform: 'xiaohongshu' })
   assert.equal(capture.find((item) => item.id === 'operations').active, true)
   assert.equal(capture.find((item) => item.id === 'operations').to, '/tools/capture/xiaohongshu')
+
+  const kol = buildModules({ path: '/tools/kol/xiaohongshu', capturePlatform: 'xiaohongshu' })
+  assert.equal(kol.find((item) => item.id === 'operations').active, true)
+  assert.equal(kol.find((item) => item.id === 'operations').to, '/tools/capture/xiaohongshu')
 
   const inbox = buildModules({ path: '/tools/inbox' })
   assert.equal(inbox.find((item) => item.id === 'operations').active, true)

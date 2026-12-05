@@ -132,3 +132,30 @@ class CaptureSyncRequest(BaseModel):
     posted_from: str = ""
     posted_to: str = ""
 
+
+class KolCreateRequest(BaseModel):
+    platform: str
+    profile: str
+    display_name: str
+    avatar_url: str = ""
+    tags: list[str] = Field(default_factory=list)
+    notes: str = ""
+    enabled: bool = True
+
+
+class KolUpdateRequest(BaseModel):
+    profile: str | None = None
+    display_name: str | None = None
+    avatar_url: str | None = None
+    tags: list[str] | None = None
+    notes: str | None = None
+    enabled: bool | None = None
+
+
+class KolSyncRequest(BaseModel):
+    account: str
+    headless: bool = True
+    min_liked: int | None = Field(None, ge=0, le=100_000_000)
+    posted_from: str = ""
+    posted_to: str = ""
+

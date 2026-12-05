@@ -31,6 +31,34 @@ sau douyin check --account <account>
   - `valid`：cookie 可用
   - `invalid`：cookie 缺失或已失效
 
+### 官方开放 CLI 状态（读通道）
+
+```bash
+sau douyin open-status
+sau douyin open-status --json
+```
+
+- 预期输出（非 JSON）:
+  - `logged_in` / `auth_required` / `not_installed` / `disabled ...`
+- 说明:
+  - 检测本机 `douyin-open-cli`，不读写 `sau` cookie
+  - 未登录时引导执行 `douyin-open-cli auth login`
+
+### 列出作品（官方 CLI）
+
+```bash
+sau douyin list-videos [--count 10] [--json]
+```
+
+- 走 `douyin-open-cli video list`，需要官方 CLI 已扫码授权
+- **不能**代替 `upload-video`；发布请继续用浏览器通道
+
+### 作品文本（官方 CLI）
+
+```bash
+sau douyin video-text --video-id <id> [--json]
+```
+
 ### 上传视频
 
 ```bash

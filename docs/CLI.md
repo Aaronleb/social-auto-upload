@@ -129,7 +129,12 @@ sau douyin login --account <account_name> --headless
 sau douyin check --account <account_name>
 sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags 运动,训练
 sau douyin upload-note --account <account_name> --images videos/1.png videos/2.png --title "图文标题" --note "图文示例" --tags 图文,测试
+sau douyin open-status
+sau douyin list-videos --count 10
+sau douyin video-text --video-id <item_id>
 ```
+
+双通道：`upload-*` / `login` / `check` 走创作者中心 Cookie（发布）；`open-status` / `list-videos` / `video-text` 走本机官方 `douyin-open-cli`（只读）。官方 CLI 当前不能发视频。Web 采集默认浏览器；设 `SAU_DOUYIN_OPEN_CLI=1` 后抖音本账号列表才优先官方 CLI。安装见[抖音开放 CLI 安装指南](https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/douyin-open-cli-installation-guide.md)。
 
 抖音短信验证码补充说明：
 

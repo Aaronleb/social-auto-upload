@@ -16,6 +16,7 @@ from web_api.routers import (
     campaigns,
     capture,
     inbox,
+    kol,
     schedules,
     jobs,
     logs,
@@ -37,6 +38,7 @@ from web_api.services.schedule_scheduler import pull_scheduler
 from web_api.services.post_db import DB_PATH as POSTS_DB_PATH
 from web_api.services.post_db import init_db as init_post_db
 from web_api.services.capture_db import init_db as init_capture_db
+from web_api.services.kol_db import init_db as init_kol_db
 from web_api.services.xhs_notes_db import init_db as init_xhs_notes_db
 from web_api.services.execution import execution_mode, is_remote
 from web_api.services.jobs import job_store
@@ -54,6 +56,7 @@ async def lifespan(_: FastAPI):
     init_post_db()
     init_xhs_notes_db()
     init_capture_db()
+    init_kol_db()
     init_schedule_db()
     init_log_db()
     job_store.start()
@@ -122,6 +125,7 @@ app.include_router(posts.router, prefix="/api")
 app.include_router(inbox.router, prefix="/api")
 app.include_router(xhs_notes.router, prefix="/api")
 app.include_router(capture.router, prefix="/api")
+app.include_router(kol.router, prefix="/api")
 app.include_router(schedules.router, prefix="/api")
 app.include_router(worker.router, prefix="/api")
 

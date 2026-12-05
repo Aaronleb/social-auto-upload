@@ -1,5 +1,6 @@
 """douyin 的命令参数与执行逻辑。"""
 from __future__ import annotations
+import json
 import sys
 from dataclasses import dataclass
 from datetime import datetime
@@ -20,6 +21,12 @@ from sau_commands.arguments import (
     parse_tags,
     resolve_account_file,
     schedule_value,
+)
+from utils.douyin_open_cli import (
+    DouyinOpenCliError,
+    list_videos as open_cli_list_videos,
+    probe as open_cli_probe,
+    video_text as open_cli_video_text,
 )
 
 
@@ -64,6 +71,26 @@ def register(platform_parsers):
     upload_note_parser.add_argument("--bgm", default="", help="BGM music name to search and select")
     upload_note_parser.add_argument("--schedule", type=schedule_value, help=f"Schedule time in {schedule_help}")
     add_runtime_flags(upload_note_parser)
+
+    open_status = douyin_actions.add_parser(
+        "open-status",
+        help="Check official douyin-open-cli install and auth status (read channel)",
+    )
+    open_status.add_argument("--json", action="store_true", help="Print raw JSON")
+
+    list_videos = douyin_actions.add_parser(
+        "list-videos",
+        help="List own videos via douyin-open-cli (falls back message if unavailable)",
+    )
+    list_videos.add_argument("--count", type=int, default=10, help="1-30, default 10")
+    list_videos.add_argument("--json", action="store_true", help="Print JSON")
+
+    video_text = douyin_actions.add_parser(
+        "video-text",
+        help="Fetch high-quality text for one video via douyin-open-cli",
+    )
+    video_text.add_argument("--video-id", required=True, help="Douyin item / video id")
+    video_text.add_argument("--json", action="store_true", help="Print JSON")
 
 
 @dataclass(slots=True)
@@ -188,6 +215,55 @@ async def run(args):
         is_valid = await check_douyin_account(args.account)
         print("valid" if is_valid else "invalid")
         return 0 if is_valid else 1
+
+    if args.action == "open-status":
+        status = open_cli_probe()
+        if getattr(args, "json", False):
+            print(json.dumps(status, ensure_ascii=False))
+        else:
+            if not status.get("available"):
+                print("not_installed")
+            elif status.get("logged_in"):
+                print("logged_in")
+            else:
+                print("auth_required")
+                print("Run: douyin-open-cli auth login", file=sys.stderr)
+            if not status.get("enabled"):
+                print("auto_capture=off (set SAU_DOUYIN_OPEN_CLI=1 to prefer open-cli in Web capture)")
+        return 0 if status.get("logged_in") else 1
+
+    if args.action == "list-videos":
+        try:
+            listed = open_cli_list_videos(count=args.count)
+        except DouyinOpenCliError as exc:
+            print(str(exc), file=sys.stderr)
+            print(
+                "Publish still uses `sau douyin upload-video` (browser). "
+                "Install/login: https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/douyin-open-cli-installation-guide.md",
+                file=sys.stderr,
+            )
+            return 1
+        if args.json:
+            print(json.dumps(listed, ensure_ascii=False))
+        else:
+            print(f"count={listed['count']}")
+            for item in listed["items"]:
+                print(
+                    f"{item['item_id']}\t{item.get('liked_count', 0)}\t{item.get('comment_count', 0)}\t{item.get('title', '')}"
+                )
+        return 0
+
+    if args.action == "video-text":
+        try:
+            result = open_cli_video_text(video_id=args.video_id)
+        except DouyinOpenCliError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            print(result.get("text") or "")
+        return 0
 
     publish_strategy = DOUYIN_PUBLISH_STRATEGY_SCHEDULED if args.schedule else DOUYIN_PUBLISH_STRATEGY_IMMEDIATE
 

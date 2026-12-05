@@ -31,9 +31,17 @@
 - 设置页改为「运行信息发丝线网格 + API Token 左右分栏 + 邮件三列表单」；账号登录弹窗改为标签顶置表单。
 - 补充任务详情抽屉的本地时间格式，修掉直接输出 ISO 时间的问题。
 
+### 抖音 × 官方 open-cli（双通道）
+
+- 新增 `utils/douyin_open_cli.py`：探测本机 `douyin-open-cli`、读取授权状态、拉取作品列表并规范化为采集条目。
+- `sau douyin` 增加只读子命令：`open-status`、`list-videos`、`video-text`。发布仍只用浏览器通道（`upload-video` / `upload-note`）。
+- Web 数据采集默认仍走创作者后台 Cookie；仅当 `SAU_DOUYIN_OPEN_CLI=1` 时抖音本账号列表才优先官方 CLI（未授权/失败回退浏览器）。
+- Skill / CLI 文档写明：官方 CLI 当前无可用上传与评论命令；评论/私信同步继续浏览器；自动采集默认关闭官方 CLI。
+
 ### Web 后台
 
 - 方案 B：`SAU_EXECUTION_MODE=remote` 时控制面只排队不跑浏览器；本机用 `sau worker --server … --token …` 领取发布任务。提供 `Dockerfile.control` / `docker-compose.control.yml`。
+- 采集模块新增「红人名单」（`/tools/kol/{platform}`）：独立维护可抓取目标，字段含主页/号、显示名、头像、标签、备注、启停；第一期仅开放支持填主页的平台（当前小红书）。采集页可从名单选用，名单页可「立即同步 / 去采集」，同步仍走现有 `capture.sync`。
 - 推广页只展示已发布帖子的标题、点赞、评论，并可查看评论。
 - 顶栏拆成推广、素材、互动、采集、任务队列、管理。任务队列单独作为一级模块。
 - 增加定时任务，按间隔拉取已登录账号的点赞、评论数、转发数、评论详情和私信。

@@ -8,7 +8,7 @@ export function buildModules({
   const onWorkbench = path.startsWith('/promotion/') && path.endsWith('/overview')
   const onContent = path.startsWith('/creatives')
   const onPublishing = path.startsWith('/promotion') && !onWorkbench
-  const onCapture = path.startsWith('/tools/capture')
+  const onCapture = path.startsWith('/tools/capture') || path.startsWith('/tools/kol')
   const onOperations = path.startsWith('/tools/inbox') || onCapture
   const onJobs = path.startsWith('/management/jobs')
   const onExecution = onJobs || path.startsWith('/schedules')

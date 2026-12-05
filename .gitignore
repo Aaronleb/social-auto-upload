@@ -198,6 +198,8 @@ db/web_capture.db
 db/web_capture.db-*
 db/web_schedule.db
 db/web_schedule.db-*
+db/web_kol.db
+db/web_kol.db-*
 
 # 临时文件夹
 cookiesFile

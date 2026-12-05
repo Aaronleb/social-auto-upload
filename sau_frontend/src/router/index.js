@@ -4,6 +4,7 @@ import BasicLayout from '@/layout/BasicLayout.vue'
 /**
  * 一级入口按用户目标划分，旧路径保留以兼容已有书签。
  * 工作台与发布中心暂共用 /promotion，内容与素材暂共用 /creatives。
+ * 运营中心含互动、数据采集与红人名单（/tools/kol/{platform}）。
  */
 const routes = [
   {
@@ -110,6 +111,12 @@ const routes = [
         name: 'ToolsCapture',
         component: () => import('@/views/tools/Capture.vue'),
         meta: { title: '数据采集' }
+      },
+      {
+        path: 'tools/kol/:platform?',
+        name: 'ToolsKol',
+        component: () => import('@/views/tools/Kol.vue'),
+        meta: { title: '红人名单' }
       },
       { path: 'tools/xhs-notes', redirect: '/tools/capture/xiaohongshu' },
       {
